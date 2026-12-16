@@ -39,4 +39,3 @@ pub fn run_app() {
     };
     mount(shell);
 }
-

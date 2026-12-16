@@ -82,4 +82,3 @@ pub fn on_open(conn: &SseConnection, mut f: impl FnMut() + 'static) -> OpenHandl
 pub struct OpenHandle {
     _cb: Rc<RefCell<Option<Closure<dyn FnMut()>>>>,
 }
-

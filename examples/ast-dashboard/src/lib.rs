@@ -31,15 +31,13 @@ use std::collections::BTreeMap;
 
 use veloasm::velo_ast::attr::Attr;
 use veloasm::velo_ast::event::{EventAction, EventOp};
-use veloasm::velo_ast::{
-    Expr, HandlerRef, Node, ServerRoute, SignalDecl, Value, View,
-};
+use veloasm::velo_ast::{Expr, HandlerRef, Node, ServerRoute, SignalDecl, Value, View};
 use veloasm::vhtml;
 
 // The browser-side helpers talk to the DOM directly, so they need the
 // wasm-bindgen casts and the JS value type.
 #[cfg(target_arch = "wasm32")]
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 
 // =============================================================================
 // The demo view — one view, every client feature
@@ -59,21 +57,27 @@ pub fn demo_view() -> View {
             // A reactive class toggle, folded with the static base by the
             // renderer so the two writers of `class` never clobber each other.
             .attr(Attr::class_toggle("is-on", Expr::signal("flag")))
-            .child(Node::element("span").static_attr("id", "count-value").child(
-                Node::text_expr(Expr::signal("count")),
-            ))
-            .child(Node::element("span").static_attr("id", "flag-value").child(
-                Node::text_expr(Expr::signal("flag")),
-            ))
+            .child(
+                Node::element("span")
+                    .static_attr("id", "count-value")
+                    .child(Node::text_expr(Expr::signal("count"))),
+            )
+            .child(
+                Node::element("span")
+                    .static_attr("id", "flag-value")
+                    .child(Node::text_expr(Expr::signal("flag"))),
+            )
             .child(
                 Node::element("input")
                     .static_attr("id", "draft")
                     .static_attr("type", "text")
                     .attr(Attr::bind_value(Expr::signal("draft"))),
             )
-            .child(Node::element("span").static_attr("id", "draft-value").child(
-                Node::text_expr(Expr::signal("draft")),
-            ))
+            .child(
+                Node::element("span")
+                    .static_attr("id", "draft-value")
+                    .child(Node::text_expr(Expr::signal("draft"))),
+            )
             // A keyed list: rows are reconciled by identity, so an append costs
             // one node rather than the whole table.
             .child(
@@ -82,11 +86,11 @@ pub fn demo_view() -> View {
                     .child(Node::each(
                         Expr::signal("rows"),
                         Expr::item_field(0, "id"),
-                        Node::element("li")
-                            .static_attr("class", "row")
-                            .child(Node::element("span").static_attr("class", "row-label").child(
-                                Node::text_expr(Expr::item_field(0, "label")),
-                            )),
+                        Node::element("li").static_attr("class", "row").child(
+                            Node::element("span")
+                                .static_attr("class", "row-label")
+                                .child(Node::text_expr(Expr::item_field(0, "label"))),
+                        ),
                     )),
             )
             .child(
@@ -153,9 +157,11 @@ pub fn demo_view() -> View {
                     )
                     .child(Node::text("local")),
             )
-            .child(Node::element("span").static_attr("id", "seen-value").child(
-                Node::text_expr(Expr::signal("seen")),
-            )),
+            .child(
+                Node::element("span")
+                    .static_attr("id", "seen-value")
+                    .child(Node::text_expr(Expr::signal("seen"))),
+            ),
     )
     .with_signal(SignalDecl::count("count", 1.0))
     .with_signal(SignalDecl::scalar("flag", false))
@@ -243,7 +249,6 @@ impl TestResult {
 /// Only meaningful in a browser — it drives the real DOM.
 #[cfg(target_arch = "wasm32")]
 pub fn run_self_tests() -> Vec<TestResult> {
-
     let mut results = Vec::new();
 
     let doc = veloasm::document();
@@ -260,10 +265,12 @@ pub fn run_self_tests() -> Vec<TestResult> {
     }
 
     let text_of = |id: &str| -> Option<String> {
-        doc.get_element_by_id(id).map(|e| e.text_content().unwrap_or_default())
+        doc.get_element_by_id(id)
+            .map(|e| e.text_content().unwrap_or_default())
     };
     let class_of = |id: &str| -> Option<String> {
-        doc.get_element_by_id(id).map(|e| e.get_attribute("class").unwrap_or_default())
+        doc.get_element_by_id(id)
+            .map(|e| e.get_attribute("class").unwrap_or_default())
     };
     let rows = |()| -> Vec<web_sys::Element> {
         match doc.get_element_by_id("rows") {
@@ -360,7 +367,10 @@ pub fn run_self_tests() -> Vec<TestResult> {
     click(&doc, "add-row");
     results.push(match rows(()).len() {
         3 => TestResult::pass("append-adds-exactly-one-row"),
-        n => TestResult::fail("append-adds-exactly-one-row", format!("{n} rows, expected 3")),
+        n => TestResult::fail(
+            "append-adds-exactly-one-row",
+            format!("{n} rows, expected 3"),
+        ),
     });
 
     // 9. ...and reuses the existing rows' DOM nodes rather than rebuilding
@@ -440,7 +450,12 @@ fn vhtml_loop_tests(doc: &web_sys::Document) -> Vec<TestResult> {
 
     // 12. The Rust-computed class toggle landed on the row.
     results.push(match initial.first() {
-        Some(li) if li.get_attribute("class").unwrap_or_default().contains("critical") => {
+        Some(li)
+            if li
+                .get_attribute("class")
+                .unwrap_or_default()
+                .contains("critical") =>
+        {
             TestResult::pass("vhtml-class-toggle-computed-in-rust")
         }
         Some(li) => TestResult::fail(
@@ -564,7 +579,9 @@ pub fn start() {
                 Some(run_self_tests())
             }
             Err(e) => {
-                web_sys::console::error_1(&JsValue::from_str(&format!("velo: could not load /view.json: {e}")));
+                web_sys::console::error_1(&JsValue::from_str(&format!(
+                    "velo: could not load /view.json: {e}"
+                )));
                 None
             }
         };

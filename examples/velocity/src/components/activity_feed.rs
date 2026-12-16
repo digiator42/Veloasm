@@ -33,4 +33,3 @@ pub fn ActivityFeed(activities: veloasm::SignalVec<crate::api::Activity>) -> Dom
         </div>
     }
 }
-

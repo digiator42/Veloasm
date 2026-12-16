@@ -11,4 +11,3 @@ pub fn StatsCard(label: &'static str, value: i64) -> DomNode {
         </div>
     }
 }
-

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "velo-pyjsx"
+version = "0.1.0"
+description = "Compile Python/PyJSX views into Veloasm velo_ast JSON"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["python-jsx>=0.4.0,<0.5"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+velo-pyjsx = "velo_pyjsx.__main__:main"
+
+[tool.setuptools]
+packages = ["velo_pyjsx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -7,8 +7,8 @@
 //! code, and that code lives in a named handler table — either on the client or,
 //! for a feature authored on a backend, on the server behind a route.
 
-use crate::expr::{ArithOp, Expr};
 use crate::expr::SignalId;
+use crate::expr::{ArithOp, Expr};
 
 /// Identifies a handler in the view's [`HandlerRef`](crate::HandlerRef) table.
 ///
@@ -116,7 +116,11 @@ impl ServerRoute {
         }
         let mut out = self.path.clone();
         for (i, (k, v)) in self.query.iter().enumerate() {
-            out.push(if i == 0 && !out.contains('?') { '?' } else { '&' });
+            out.push(if i == 0 && !out.contains('?') {
+                '?'
+            } else {
+                '&'
+            });
             out.push_str(k);
             out.push('=');
             out.push_str(&encode_component(&v.eval(r).to_text()));
@@ -344,7 +348,10 @@ impl EventAction {
     /// `true` when the action prevents the browser's default behaviour (i.e. it
     /// contains no [`EventOp::AllowDefault`]).
     pub fn prevents_default(&self) -> bool {
-        !self.ops.iter().any(|op| matches!(op, EventOp::AllowDefault))
+        !self
+            .ops
+            .iter()
+            .any(|op| matches!(op, EventOp::AllowDefault))
     }
 
     /// Signals written by this action, in first-visit order.
@@ -368,9 +375,10 @@ impl EventAction {
     /// `true` when any op may issue a network request (a handler backed by a
     /// [`ServerRoute`], resolved via the view's handler table).
     pub fn needs_network(&self, view: &crate::View) -> bool {
-        self.handler_calls()
-            .iter()
-            .any(|h| view.handler(h.as_str()).is_some_and(|hr| hr.server.is_some()))
+        self.handler_calls().iter().any(|h| {
+            view.handler(h.as_str())
+                .is_some_and(|hr| hr.server.is_some())
+        })
     }
 }
 

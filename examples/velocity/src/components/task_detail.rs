@@ -1,6 +1,6 @@
-use veloasm::prelude::*;
-use std::rc::Rc;
 use crate::components::*;
+use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// Modal overlay showing a single task's detail (title, description,
 /// assignee, created-at, priority/status badges). Closed via the backdrop or
@@ -32,4 +32,3 @@ pub fn TaskDetail(task: crate::api::Task, project_id: String, on_close: Rc<dyn F
         </div>
     }
 }
-

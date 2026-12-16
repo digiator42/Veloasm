@@ -42,11 +42,11 @@
 use std::collections::BTreeMap;
 
 use crate::attr::Attr;
+use crate::attr::{is_raw_text_element, is_void_element};
 use crate::event::{EventAction, EventBinding};
 use crate::node::Node;
 use crate::value::Value;
 use crate::view::View;
-use crate::attr::{is_raw_text_element, is_void_element};
 
 /// The attribute `render_html` writes to mark an event binding. Preserved by
 /// the parser so a re-read tree still lines up with the client's bindings.
@@ -238,10 +238,33 @@ fn implicitly_closes(open_tag: &str, new_tag: &str) -> bool {
         // A block element closes an open <p>.
         ("p", t) => matches!(
             t,
-            "address" | "article" | "aside" | "blockquote" | "div" | "dl" | "fieldset"
-                | "figcaption" | "figure" | "footer" | "form" | "h1" | "h2" | "h3" | "h4"
-                | "h5" | "h6" | "header" | "hr" | "main" | "nav" | "ol" | "p" | "pre"
-                | "section" | "table" | "ul"
+            "address"
+                | "article"
+                | "aside"
+                | "blockquote"
+                | "div"
+                | "dl"
+                | "fieldset"
+                | "figcaption"
+                | "figure"
+                | "footer"
+                | "form"
+                | "h1"
+                | "h2"
+                | "h3"
+                | "h4"
+                | "h5"
+                | "h6"
+                | "header"
+                | "hr"
+                | "main"
+                | "nav"
+                | "ol"
+                | "p"
+                | "pre"
+                | "section"
+                | "table"
+                | "ul"
         ),
         ("li", "li") => true,
         ("dt", "dt" | "dd") => true,
@@ -595,9 +618,7 @@ impl<'a> Parser<'a> {
     fn read_raw_text_body(&mut self, tag: &str) -> Result<String, HtmlParseError> {
         let start = self.pos;
         let close = format!("</{tag}");
-        let end = self
-            .find_ci(start, &close)
-            .unwrap_or(self.src.len());
+        let end = self.find_ci(start, &close).unwrap_or(self.src.len());
         let body = self.text[start..end].to_string();
         self.pos = end;
         if self.pos < self.src.len() {
@@ -651,7 +672,6 @@ impl<'a> Parser<'a> {
             }
         }
     }
-
 }
 
 /// `on*` and other HTML boolean attributes.
@@ -726,7 +746,9 @@ pub fn collect_tags(node: &Node, out: &mut Vec<String>) {
                 collect_tags(c, out);
             }
         }
-        Node::If { then, otherwise, .. } => {
+        Node::If {
+            then, otherwise, ..
+        } => {
             collect_tags(then, out);
             collect_tags(otherwise, out);
         }
@@ -764,7 +786,9 @@ pub fn collect_data_attrs(node: &Node, out: &mut BTreeMap<String, Vec<String>>) 
                 collect_data_attrs(c, out);
             }
         }
-        Node::If { then, otherwise, .. } => {
+        Node::If {
+            then, otherwise, ..
+        } => {
             collect_data_attrs(then, out);
             collect_data_attrs(otherwise, out);
         }
@@ -840,14 +864,21 @@ mod tests {
     #[test]
     fn void_elements_round_trip() {
         assert_eq!(round_trip("<br>"), "<br/>");
-        assert_eq!(round_trip(r#"<img src="a.png" alt="x">"#), r#"<img src="a.png" alt="x"/>"#);
+        assert_eq!(
+            round_trip(r#"<img src="a.png" alt="x">"#),
+            r#"<img src="a.png" alt="x"/>"#
+        );
     }
 
     #[test]
     fn boolean_attributes_are_recognised() {
         let node = parse(r#"<input disabled type="checkbox">"#).unwrap();
-        let Node::Fragment(children) = &node else { panic!() };
-        let Node::Element(el) = &children[0] else { panic!() };
+        let Node::Fragment(children) = &node else {
+            panic!()
+        };
+        let Node::Element(el) = &children[0] else {
+            panic!()
+        };
         let disabled = el
             .attrs
             .iter()
@@ -857,7 +888,10 @@ mod tests {
             disabled.value,
             crate::attr::AttrValue::Boolean(crate::expr::Expr::Bool(true))
         ));
-        assert_eq!(html::render_node(&node), r#"<input disabled type="checkbox"/>"#);
+        assert_eq!(
+            html::render_node(&node),
+            r#"<input disabled type="checkbox"/>"#
+        );
     }
 
     #[test]
@@ -900,7 +934,9 @@ mod tests {
     #[test]
     fn json_island_becomes_text() {
         let node = parse(r#"<script type="application/json">{"a":1}</script>"#).unwrap();
-        let Node::Fragment(children) = &node else { panic!() };
+        let Node::Fragment(children) = &node else {
+            panic!()
+        };
         assert!(matches!(children[0], Node::Text(_)));
         assert_eq!(html::render_node(&node), r#"{"a":1}"#);
     }
@@ -908,8 +944,12 @@ mod tests {
     #[test]
     fn event_annotations_become_bindings() {
         let node = parse(r#"<button data-velo-on="click[0]">go</button>"#).unwrap();
-        let Node::Fragment(children) = &node else { panic!() };
-        let Node::Element(el) = &children[0] else { panic!() };
+        let Node::Fragment(children) = &node else {
+            panic!()
+        };
+        let Node::Element(el) = &children[0] else {
+            panic!()
+        };
         assert_eq!(el.events.len(), 1);
         assert_eq!(el.events[0].event, "click");
         assert!(el.events[0].action.ops.is_empty());
@@ -919,7 +959,10 @@ mod tests {
 
     #[test]
     fn comments_are_preserved_unless_stripped() {
-        assert_eq!(round_trip("<div><!-- hi --></div>"), "<div><!-- hi --></div>");
+        assert_eq!(
+            round_trip("<div><!-- hi --></div>"),
+            "<div><!-- hi --></div>"
+        );
         let opts = ParseOptions {
             strip_comments: true,
             ..ParseOptions::new()

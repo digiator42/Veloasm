@@ -9,8 +9,8 @@
 //! Build for the browser:
 //!   trunk serve --dir examples/tic-tac-toe
 
+use veloasm::velo_ast::{Expr, Node, SignalDecl, Value, View};
 use veloasm::vhtml;
-use veloasm::velo_ast::{Expr, SignalDecl, Value, View, Node};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -71,16 +71,13 @@ pub fn all_features() -> Node {
 
 /// Wrap `all_features` into a serializable `View` with signal declarations.
 pub fn all_features_view() -> View {
-    View::new(
-        "vhtml-demo",
-        all_features(),
-    )
-    .with_signal(SignalDecl::count("count", 0.0))
-    .with_signal(SignalDecl::scalar("flag", true))
-    .with_signal(SignalDecl::scalar("loading", false))
-    .with_signal(SignalDecl::scalar("title", "Demo"))
-    .with_signal(SignalDecl::list("rows", Vec::<Value>::new()))
-    .declare_used_signals()
+    View::new("vhtml-demo", all_features())
+        .with_signal(SignalDecl::count("count", 0.0))
+        .with_signal(SignalDecl::scalar("flag", true))
+        .with_signal(SignalDecl::scalar("loading", false))
+        .with_signal(SignalDecl::scalar("title", "Demo"))
+        .with_signal(SignalDecl::list("rows", Vec::<Value>::new()))
+        .declare_used_signals()
 }
 
 // ---------------------------------------------------------------------------
@@ -209,7 +206,7 @@ pub fn portable_view() -> View {
                 @Show("flag") { p { "on" } } @else { p { "off" } }
                 p { "count: " ${ Expr::signal("count") } }
             }
-        }
+        },
     )
     .with_signal(SignalDecl::count("count", 0.0))
     .with_signal(SignalDecl::scalar("flag", true))

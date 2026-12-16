@@ -18,4 +18,3 @@ pub fn ThemeToggle() -> DomNode {
         </button>
     }
 }
-

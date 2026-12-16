@@ -102,4 +102,3 @@ pub fn monitor_page() -> DomNode {
         </div>
     }
 }
-

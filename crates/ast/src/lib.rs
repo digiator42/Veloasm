@@ -66,9 +66,7 @@ pub use serde;
 pub use serde_json;
 
 pub use attr::{Attr, AttrValue};
-pub use event::{
-    EventAction, EventBinding, EventOp, EventValue, HandlerId, ServerRoute,
-};
+pub use event::{EventAction, EventBinding, EventOp, EventValue, HandlerId, ServerRoute};
 pub use expr::{ArithOp, CmpOp, Expr, NativeExpr, NullResolver, Resolver, SignalId};
 pub use html::{
     escape_attr, escape_raw_text, escape_text, render, render_document, render_handler_manifest,

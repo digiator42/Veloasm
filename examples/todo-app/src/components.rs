@@ -41,4 +41,3 @@ pub fn TaskRow(task: Task) {
         </div>
     }
 }
-

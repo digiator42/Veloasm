@@ -1,31 +1,26 @@
 # veloasm
 
-[![crates.io](https://img.shields.io/crates/v/veloasm.svg)](https://crates.io/crates/veloasm)
+Fine-grained reactive SPA framework for Rust → WebAssembly. No virtual DOM — signals update the real DOM surgically.
 
-Fine-grained reactive SPA framework for Rust → WebAssembly. No virtual DOM — state changes update the real DOM surgically.
-
-> 📚 **Full documentation: [digiator42.github.io/Veloasm](https://digiator42.github.io/Veloasm/)**
+Docs: [digiator42.github.io/Veloasm](https://digiator42.github.io/Veloasm/)
 
 ## Install
 
-```toml
-[dependencies]
-veloasm = "0.1"
-```
-
 ```sh
 cargo install veloasm-cli
-veloasm new my-app
-veloasm dev   # open http://localhost:8080
+veloasm new my-app && cd my-app
+veloasm dev      # http://localhost:8080
+veloasm build    # dist/
 ```
+
+Add `veloasm = "0.1"` to `Cargo.toml`.
 
 ## Taste
 
 ```rust
 use veloasm::prelude::*;
 
-let count = signal!(0);   // Copy handle: get/set/update, zero clones
-
+let count = signal!(0);
 view! {
     <div>
         <h2>{ count }</h2>
@@ -34,54 +29,44 @@ view! {
 }
 ```
 
-## Layout
+## Start here: a full app in PyJSX
 
-- `crates/velo` — runtime (`veloasm` package): reactivity, DOM, router, fetch, error overlay.
-- `crates/macro` — `view!`, `#[component]`, `routes!`, `#[route]`, `app!`, `vhtml!`.
-- `crates/ast` — the shared, serializable view AST (`velo_ast`): written once on a backend, rendered as HTML *or* mounted as a live WASM client.
-- `crates/velo-cli` — `veloasm new` / `dev` / `build` (wraps Trunk).
-- `examples/` — runnable apps, plus real-world submodules (`luxshield`, `cyberflow`). Clone with `git clone --recurse-submodules`.
-
-## The shared AST
-
-Write a view **once**, in Rust, on a backend. Render it **twice**: as HTML for
-the first paint, and as a live fine-grained WASM client in the browser.
-
-```rust
-// On the backend — a view is data.
-let view = View::new("threat-panel", Node::element("section")
-    .child(Node::text_expr(Expr::signal("count")))
-    .child(Node::element("button").on("click", EventAction::one(EventOp::Update {
-        target: "count".into(), op: ArithOp::Add,
-        by: EventValue::Expr(Expr::Num(1.0)),
-    }))));
-
-let html = velo_ast::render(&view);              // SSR
-let json = view.to_json()?;                     // the wire
-
-// In the browser — the same tree, mounted reactively.
-let view: velo_ast::View = fetch_json("/api/panel").await?;
-veloast::mount(veloast::ast::mount(&view));
-```
-
-A click rewrites one text node. No reload, no round trip.
-
-Maud is supported two ways: `vhtml!` takes Maud's syntax and lowers it to the
-AST, and `velo_ast::parse_html` reads real Maud output back into a tree — so an
-existing backend can migrate one panel at a time. `vhtml!` loops update from
-signal writes; with a `key` (`@for t in rows.get(), key = t.id`) rows reconcile
-by identity, so a reorder moves DOM instead of rebuilding it. An island can
-declare its signal contract with a `schema { … }` header, checked at compile
-time — with no header, no checks apply.
-
-Run the client end to end in a real browser:
+`examples/pyjsx-tasks` is written entirely in Python/JSX and delivered as a real veloasm WASM bundle:
 
 ```sh
-make browser-test
+python -m pip install -e integrations/pyjsx
+python examples/pyjsx-tasks/run.py    # builds dist/ and serves on http://127.0.0.1:8088
 ```
 
-See [docs/src/shared-ast/overview.md](docs/src/shared-ast/overview.md).
+`app.px` → `velo_ast::View` JSON → `veloasm::ast::mount` in WASM. No Python runtime ships to the browser.
+
+## Minimal examples (one feature each)
+
+`cd examples/<name> && trunk serve`:
+
+| Example | Feature |
+|---|---|
+| `mini-signals` | signals, memo, batch |
+| `mini-components` | `#[component]` props + children |
+| `mini-routing` | `#[route]`, `<Link>`, `<Router>` |
+| `mini-context` | provide / consume context |
+| `mini-suspense` | `create_resource` + `<Suspense>` |
+| `mini-keyed` | `SignalVec` + keyed `for` |
+| `mini-ast` | `vhtml!` (Maud-like) → shared AST, SSR + live mount |
+| `mini-mview` | `mview!` (Maud-like native DOM) |
+
+Larger demos: `counter-spa`, `todo-app`, `velocity`, `blog`, `tic-tac-toe`, `ast-dashboard`.
+
+## Layout
+
+- `crates/velo` — runtime: reactivity, DOM, router, fetch.
+- `crates/macro` — `view!`, `#[component]`, `vhtml!`, `mview!`, route macros.
+- `crates/ast` — serializable `velo_ast::View`: build once, render as HTML or mount live.
+- `crates/velo-cli` — `veloasm new` / `dev` / `build` (wraps Trunk).
+- `integrations/pyjsx` — build-time Python/PyJSX → `velo_ast::View` JSON bridge.
+
+Maud works two ways: `vhtml!` lowers Maud's syntax to the shared AST; `parse_html` recovers a tree from real Maud output. See [shared AST docs](docs/src/shared-ast/overview.md) and [PyJSX docs](docs/src/shared-ast/python-pyjsx.md).
 
 ## Status
 
-Compiles to `wasm32-unknown-unknown`. See the [docs](https://digiator42.github.io/Veloasm/) for reactivity, routing, Suspense, and deployment.
+Targets `wasm32-unknown-unknown`; `make check` runs the WASM check and host tests.

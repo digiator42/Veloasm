@@ -90,7 +90,13 @@ fn tasks_page() -> DomNode {
 fn stats_page() -> DomNode {
     let state = use_context::<AppState>().expect("AppState must be provided at root");
 
-    let open_titles = memo!(move || state.tasks.get().iter().filter(|x| !x.done).map(|x| x.title.clone()).collect::<Vec<_>>());
+    let open_titles = memo!(move || state
+        .tasks
+        .get()
+        .iter()
+        .filter(|x| !x.done)
+        .map(|x| x.title.clone())
+        .collect::<Vec<_>>());
 
     view! {
         <div class="page">
@@ -126,16 +132,36 @@ pub fn run_app() {
     // Share the task list across all pages via context.
     provide_context(AppState {
         tasks: signal_vec(vec![
-            Task { id: 1, title: "Learn veloasm's reactivity".into(), done: false },
-            Task { id: 2, title: "Build a SPA".into(), done: true },
+            Task {
+                id: 1,
+                title: "Learn veloasm's reactivity".into(),
+                done: false,
+            },
+            Task {
+                id: 2,
+                title: "Build a SPA".into(),
+                done: true,
+            },
         ]),
     });
 
     let routes = vec![
-        Route { path: "/", component: home_page },
-        Route { path: "/tasks", component: tasks_page },
-        Route { path: "/stats", component: stats_page },
-        Route { path: "/**", component: home_page },
+        Route {
+            path: "/",
+            component: home_page,
+        },
+        Route {
+            path: "/tasks",
+            component: tasks_page,
+        },
+        Route {
+            path: "/stats",
+            component: stats_page,
+        },
+        Route {
+            path: "/**",
+            component: home_page,
+        },
     ];
 
     let app_shell = view! {
@@ -152,4 +178,3 @@ pub fn run_app() {
 
     mount(app_shell);
 }
-

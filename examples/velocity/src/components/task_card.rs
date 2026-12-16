@@ -1,6 +1,6 @@
-use veloasm::prelude::*;
 use crate::components::*;
 use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// A single task card rendered inside a Kanban column. Clicking opens the
 /// task detail via the `on_open` callback (programmatic navigation).
@@ -23,4 +23,3 @@ pub fn TaskCard(task: crate::api::Task, on_open: Rc<dyn Fn(String)>) -> DomNode 
         </div>
     }
 }
-

@@ -1,0 +1,77 @@
+# coding: jsx
+from velo_pyjsx import (
+    For,
+    Show,
+    add,
+    clear,
+    fmt,
+    jsx,
+    payload,
+    push,
+    set_payload,
+    set_value,
+    signal,
+)
+
+set_payload("app", {"title": "PyJSX Tasks", "owner": "Veloasm"})
+
+tasks = signal("tasks", [{"id": 1, "label": "Read the PyJSX guide"}])
+next_id = signal("next_id", 2)
+draft = signal("draft", "")
+clicks = signal("clicks", 0)
+
+
+def Task(label, children):
+    return <li class="task">{label}</li>
+
+
+def App():
+    return (
+        <main class="app">
+            <header class="hero">
+                <p class="eyebrow">PyJSX → velo_ast::View → WASM</p>
+                <h1>{payload("app")["title"]}</h1>
+                <p class="lede">{fmt("Built by ", payload("app")["owner"])}</p>
+            </header>
+
+            <section class="counter">
+                <button on:click={add(clicks)}>Increment</button>
+                <span class:hot={clicks > 0}>{fmt("Clicks: ", clicks)}</span>
+            </section>
+
+            <section class="composer">
+                <input
+                    bind:value={draft}
+                    placeholder="What needs doing?"
+                    ref="task-input"
+                />
+                <button
+                    disabled={draft == ""}
+                    on:click={[
+                        push(tasks, {"id": next_id, "label": draft}),
+                        add(next_id, 1),
+                        set_value(draft, ""),
+                    ]}
+                >
+                    Add task
+                </button>
+            </section>
+
+            <Show
+                when={draft != ""}
+                fallback={<p class="hint">Type a task to preview it.</p>}
+            >
+                <p class="preview">{fmt("Next: ", draft)}</p>
+            </Show>
+
+            <ul class="tasks">
+                <For each={tasks} key={lambda task: task.id}>
+                    {lambda task: <Task label={task.label} />}
+                </For>
+            </ul>
+
+            <footer class="actions">
+                <button on:click={clear(tasks)}>Clear all</button>
+            </footer>
+        </main>
+    )

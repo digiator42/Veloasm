@@ -27,4 +27,3 @@ pub fn main() {
     // The new mount() is fine for this check — no wrapper issues to test here.
     mount(app);
 }
-

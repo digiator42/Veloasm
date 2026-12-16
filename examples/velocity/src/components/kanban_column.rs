@@ -1,6 +1,6 @@
-use veloasm::prelude::*;
-use std::rc::Rc;
 use crate::components::*;
+use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// A single Kanban column. It receives the grouped memo
 /// (`Vec<(Column, Vec<Task>)>`) and its own id, filters the matching task list
@@ -40,4 +40,3 @@ pub fn KanbanColumn(
         </div>
     }
 }
-

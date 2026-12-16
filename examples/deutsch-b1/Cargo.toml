@@ -1,0 +1,17 @@
+[package]
+name = "deutsch-b1"
+version = "0.1.0"
+edition = "2021"
+description = "Klartext B1 — an offline, exam-ready German learning simulator built with veloasm"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+veloasm = { path = "../../crates/velo" }
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+
+[dependencies.web-sys]
+workspace = true
+features = ["SpeechSynthesis", "SpeechSynthesisUtterance"]

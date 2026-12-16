@@ -1,16 +1,18 @@
-use veloasm::prelude::*;
 use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// A modal form for creating a new task. Exercises `bind:value` (text inputs)
 /// and `bind:checked` (priority checkboxes) plus `on:submit`. On submit it
 /// calls the provided `on_create` callback with the assembled `Task` and
 /// closes itself.
 #[component]
-pub fn CreateTaskModal(open: bool,
-                      project_id: String,
-                      column_id: String,
-                      on_create: Rc<dyn Fn(crate::api::Task)>,
-                      on_close: Rc<dyn Fn()>) -> DomNode {
+pub fn CreateTaskModal(
+    open: bool,
+    project_id: String,
+    column_id: String,
+    on_create: Rc<dyn Fn(crate::api::Task)>,
+    on_close: Rc<dyn Fn()>,
+) -> DomNode {
     let title = signal!(String::new());
     let description = signal!(String::new());
     let assignee = signal!(String::new());
@@ -26,9 +28,13 @@ pub fn CreateTaskModal(open: bool,
     let col = column_id.clone();
 
     let priority = move || {
-        if pri_high.get() { crate::api::Priority::High }
-        else if pri_med.get() { crate::api::Priority::Medium }
-        else { crate::api::Priority::Low }
+        if pri_high.get() {
+            crate::api::Priority::High
+        } else if pri_med.get() {
+            crate::api::Priority::Medium
+        } else {
+            crate::api::Priority::Low
+        }
     };
 
     if !open {
@@ -71,4 +77,3 @@ pub fn CreateTaskModal(open: bool,
         </div>
     }
 }
-

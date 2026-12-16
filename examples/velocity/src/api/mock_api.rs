@@ -86,15 +86,39 @@ struct MockDb {
 impl MockDb {
     fn new() -> Self {
         let users = vec![
-            User { id: "u1".into(), name: "Alice Chen".into(), avatar: "AC".into() },
-            User { id: "u2".into(), name: "Bob Smith".into(), avatar: "BS".into() },
-            User { id: "u3".into(), name: "Carol Davis".into(), avatar: "CD".into() },
+            User {
+                id: "u1".into(),
+                name: "Alice Chen".into(),
+                avatar: "AC".into(),
+            },
+            User {
+                id: "u2".into(),
+                name: "Bob Smith".into(),
+                avatar: "BS".into(),
+            },
+            User {
+                id: "u3".into(),
+                name: "Carol Davis".into(),
+                avatar: "CD".into(),
+            },
         ];
 
         let projects = vec![
-            Project { id: "p1".into(), name: "Website Redesign".into(), description: "Complete overhaul of the company website".into() },
-            Project { id: "p2".into(), name: "Mobile App".into(), description: "iOS and Android app development".into() },
-            Project { id: "p3".into(), name: "API Platform".into(), description: "Backend API infrastructure".into() },
+            Project {
+                id: "p1".into(),
+                name: "Website Redesign".into(),
+                description: "Complete overhaul of the company website".into(),
+            },
+            Project {
+                id: "p2".into(),
+                name: "Mobile App".into(),
+                description: "iOS and Android app development".into(),
+            },
+            Project {
+                id: "p3".into(),
+                name: "API Platform".into(),
+                description: "Backend API infrastructure".into(),
+            },
         ];
 
         let mut projects_map: HashMap<String, Project> = HashMap::new();
@@ -103,53 +127,259 @@ impl MockDb {
         }
 
         let columns: HashMap<String, Vec<Column>> = [
-            ("p1".to_string(), vec![
-                Column { id: "p1c1".into(), title: "Backlog".into(), order: 0 },
-                Column { id: "p1c2".into(), title: "In Progress".into(), order: 1 },
-                Column { id: "p1c3".into(), title: "Review".into(), order: 2 },
-                Column { id: "p1c4".into(), title: "Done".into(), order: 3 },
-            ]),
-            ("p2".to_string(), vec![
-                Column { id: "p2c1".into(), title: "Backlog".into(), order: 0 },
-                Column { id: "p2c2".into(), title: "In Progress".into(), order: 1 },
-                Column { id: "p2c3".into(), title: "Done".into(), order: 2 },
-            ]),
-            ("p3".to_string(), vec![
-                Column { id: "p3c1".into(), title: "Planning".into(), order: 0 },
-                Column { id: "p3c2".into(), title: "Development".into(), order: 1 },
-                Column { id: "p3c3".into(), title: "Deployed".into(), order: 2 },
-            ]),
-        ].into_iter().collect();
+            (
+                "p1".to_string(),
+                vec![
+                    Column {
+                        id: "p1c1".into(),
+                        title: "Backlog".into(),
+                        order: 0,
+                    },
+                    Column {
+                        id: "p1c2".into(),
+                        title: "In Progress".into(),
+                        order: 1,
+                    },
+                    Column {
+                        id: "p1c3".into(),
+                        title: "Review".into(),
+                        order: 2,
+                    },
+                    Column {
+                        id: "p1c4".into(),
+                        title: "Done".into(),
+                        order: 3,
+                    },
+                ],
+            ),
+            (
+                "p2".to_string(),
+                vec![
+                    Column {
+                        id: "p2c1".into(),
+                        title: "Backlog".into(),
+                        order: 0,
+                    },
+                    Column {
+                        id: "p2c2".into(),
+                        title: "In Progress".into(),
+                        order: 1,
+                    },
+                    Column {
+                        id: "p2c3".into(),
+                        title: "Done".into(),
+                        order: 2,
+                    },
+                ],
+            ),
+            (
+                "p3".to_string(),
+                vec![
+                    Column {
+                        id: "p3c1".into(),
+                        title: "Planning".into(),
+                        order: 0,
+                    },
+                    Column {
+                        id: "p3c2".into(),
+                        title: "Development".into(),
+                        order: 1,
+                    },
+                    Column {
+                        id: "p3c3".into(),
+                        title: "Deployed".into(),
+                        order: 2,
+                    },
+                ],
+            ),
+        ]
+        .into_iter()
+        .collect();
 
         let now = js_sys::Date::new_0();
         let now_iso = now.to_iso_string().as_string().unwrap_or_default();
 
         let tasks: HashMap<String, Vec<Task>> = [
-            ("p1".to_string(), vec![
-                Task { id: "p1t1".into(), project_id: "p1".into(), column_id: "p1c1".into(), title: "Design homepage mockup".into(), description: "Create wireframes and high-fidelity designs for the new homepage.".into(), priority: Priority::High, status: Status::Todo, assignee: "Alice Chen".into(), created_at: now_iso.clone() },
-                Task { id: "p1t2".into(), project_id: "p1".into(), column_id: "p1c1".into(), title: "Update brand colors".into(), description: "Apply the new brand palette across all pages.".into(), priority: Priority::Medium, status: Status::Todo, assignee: "Bob Smith".into(), created_at: now_iso.clone() },
-                Task { id: "p1t3".into(), project_id: "p1".into(), column_id: "p1c2".into(), title: "Build responsive navbar".into(), description: "Implement the mobile-friendly navigation component.".into(), priority: Priority::High, status: Status::InProgress, assignee: "Carol Davis".into(), created_at: now_iso.clone() },
-                Task { id: "p1t4".into(), project_id: "p1".into(), column_id: "p1c3".into(), title: "Hero section redesign".into(), description: "New hero with animated gradient background.".into(), priority: Priority::Medium, status: Status::Done, assignee: "Alice Chen".into(), created_at: now_iso.clone() },
-                Task { id: "p1t5".into(), project_id: "p1".into(), column_id: "p1c4".into(), title: "Footer restructure".into(), description: "New footer with links, social icons, and newsletter signup.".into(), priority: Priority::Low, status: Status::Done, assignee: "Bob Smith".into(), created_at: now_iso.clone() },
-            ]),
-            ("p2".to_string(), vec![
-                Task { id: "p2t1".into(), project_id: "p2".into(), column_id: "p2c1".into(), title: "Set up React Native project".into(), description: "Initialize the monorepo with shared components.".into(), priority: Priority::High, status: Status::InProgress, assignee: "Carol Davis".into(), created_at: now_iso.clone() },
-                Task { id: "p2t2".into(), project_id: "p2".into(), column_id: "p2c2".into(), title: "Implement push notifications".into(), description: "Firebase Cloud Messaging integration for iOS and Android.".into(), priority: Priority::Medium, status: Status::Todo, assignee: "Alice Chen".into(), created_at: now_iso.clone() },
-                Task { id: "p2t3".into(), project_id: "p2".into(), column_id: "p2c3".into(), title: "User authentication flow".into(), description: "Login, signup, and password reset screens.".into(), priority: Priority::High, status: Status::Done, assignee: "Bob Smith".into(), created_at: now_iso.clone() },
-            ]),
-            ("p3".to_string(), vec![
-                Task { id: "p3t1".into(), project_id: "p3".into(), column_id: "p3c1".into(), title: "Design API schema".into(), description: "REST and GraphQL endpoints for the v1 API.".into(), priority: Priority::High, status: Status::InProgress, assignee: "Alice Chen".into(), created_at: now_iso.clone() },
-                Task { id: "p3t2".into(), project_id: "p3".into(), column_id: "p3c2".into(), title: "Implement auth middleware".into(), description: "JWT token validation and refresh logic.".into(), priority: Priority::High, status: Status::Todo, assignee: "Bob Smith".into(), created_at: now_iso.clone() },
-                Task { id: "p3t3".into(), project_id: "p3".into(), column_id: "p3c2".into(), title: "Database migrations".into(), description: "PostgreSQL schema with Prisma ORM.".into(), priority: Priority::Medium, status: Status::Todo, assignee: "Carol Davis".into(), created_at: now_iso.clone() },
-            ]),
-        ].into_iter().collect();
+            (
+                "p1".to_string(),
+                vec![
+                    Task {
+                        id: "p1t1".into(),
+                        project_id: "p1".into(),
+                        column_id: "p1c1".into(),
+                        title: "Design homepage mockup".into(),
+                        description:
+                            "Create wireframes and high-fidelity designs for the new homepage."
+                                .into(),
+                        priority: Priority::High,
+                        status: Status::Todo,
+                        assignee: "Alice Chen".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p1t2".into(),
+                        project_id: "p1".into(),
+                        column_id: "p1c1".into(),
+                        title: "Update brand colors".into(),
+                        description: "Apply the new brand palette across all pages.".into(),
+                        priority: Priority::Medium,
+                        status: Status::Todo,
+                        assignee: "Bob Smith".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p1t3".into(),
+                        project_id: "p1".into(),
+                        column_id: "p1c2".into(),
+                        title: "Build responsive navbar".into(),
+                        description: "Implement the mobile-friendly navigation component.".into(),
+                        priority: Priority::High,
+                        status: Status::InProgress,
+                        assignee: "Carol Davis".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p1t4".into(),
+                        project_id: "p1".into(),
+                        column_id: "p1c3".into(),
+                        title: "Hero section redesign".into(),
+                        description: "New hero with animated gradient background.".into(),
+                        priority: Priority::Medium,
+                        status: Status::Done,
+                        assignee: "Alice Chen".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p1t5".into(),
+                        project_id: "p1".into(),
+                        column_id: "p1c4".into(),
+                        title: "Footer restructure".into(),
+                        description: "New footer with links, social icons, and newsletter signup."
+                            .into(),
+                        priority: Priority::Low,
+                        status: Status::Done,
+                        assignee: "Bob Smith".into(),
+                        created_at: now_iso.clone(),
+                    },
+                ],
+            ),
+            (
+                "p2".to_string(),
+                vec![
+                    Task {
+                        id: "p2t1".into(),
+                        project_id: "p2".into(),
+                        column_id: "p2c1".into(),
+                        title: "Set up React Native project".into(),
+                        description: "Initialize the monorepo with shared components.".into(),
+                        priority: Priority::High,
+                        status: Status::InProgress,
+                        assignee: "Carol Davis".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p2t2".into(),
+                        project_id: "p2".into(),
+                        column_id: "p2c2".into(),
+                        title: "Implement push notifications".into(),
+                        description: "Firebase Cloud Messaging integration for iOS and Android."
+                            .into(),
+                        priority: Priority::Medium,
+                        status: Status::Todo,
+                        assignee: "Alice Chen".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p2t3".into(),
+                        project_id: "p2".into(),
+                        column_id: "p2c3".into(),
+                        title: "User authentication flow".into(),
+                        description: "Login, signup, and password reset screens.".into(),
+                        priority: Priority::High,
+                        status: Status::Done,
+                        assignee: "Bob Smith".into(),
+                        created_at: now_iso.clone(),
+                    },
+                ],
+            ),
+            (
+                "p3".to_string(),
+                vec![
+                    Task {
+                        id: "p3t1".into(),
+                        project_id: "p3".into(),
+                        column_id: "p3c1".into(),
+                        title: "Design API schema".into(),
+                        description: "REST and GraphQL endpoints for the v1 API.".into(),
+                        priority: Priority::High,
+                        status: Status::InProgress,
+                        assignee: "Alice Chen".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p3t2".into(),
+                        project_id: "p3".into(),
+                        column_id: "p3c2".into(),
+                        title: "Implement auth middleware".into(),
+                        description: "JWT token validation and refresh logic.".into(),
+                        priority: Priority::High,
+                        status: Status::Todo,
+                        assignee: "Bob Smith".into(),
+                        created_at: now_iso.clone(),
+                    },
+                    Task {
+                        id: "p3t3".into(),
+                        project_id: "p3".into(),
+                        column_id: "p3c2".into(),
+                        title: "Database migrations".into(),
+                        description: "PostgreSQL schema with Prisma ORM.".into(),
+                        priority: Priority::Medium,
+                        status: Status::Todo,
+                        assignee: "Carol Davis".into(),
+                        created_at: now_iso.clone(),
+                    },
+                ],
+            ),
+        ]
+        .into_iter()
+        .collect();
 
         let activities = vec![
-            Activity { id: "a1".into(), action: "moved".into(), user: "Alice Chen".into(), target: "\"Hero section redesign\" to Review".into(), timestamp: now_iso.clone() },
-            Activity { id: "a2".into(), action: "created".into(), user: "Bob Smith".into(), target: "\"Database migrations\" in API Platform".into(), timestamp: now_iso.clone() },
-            Activity { id: "a3".into(), action: "completed".into(), user: "Carol Davis".into(), target: "\"Footer restructure\"".into(), timestamp: now_iso.clone() },
-            Activity { id: "a4".into(), action: "commented on".into(), user: "Alice Chen".into(), target: "\"Design homepage mockup\"".into(), timestamp: now_iso.clone() },
-            Activity { id: "a5".into(), action: "moved".into(), user: "Bob Smith".into(), target: "\"Implement push notifications\" to In Progress".into(), timestamp: now_iso.clone() },
+            Activity {
+                id: "a1".into(),
+                action: "moved".into(),
+                user: "Alice Chen".into(),
+                target: "\"Hero section redesign\" to Review".into(),
+                timestamp: now_iso.clone(),
+            },
+            Activity {
+                id: "a2".into(),
+                action: "created".into(),
+                user: "Bob Smith".into(),
+                target: "\"Database migrations\" in API Platform".into(),
+                timestamp: now_iso.clone(),
+            },
+            Activity {
+                id: "a3".into(),
+                action: "completed".into(),
+                user: "Carol Davis".into(),
+                target: "\"Footer restructure\"".into(),
+                timestamp: now_iso.clone(),
+            },
+            Activity {
+                id: "a4".into(),
+                action: "commented on".into(),
+                user: "Alice Chen".into(),
+                target: "\"Design homepage mockup\"".into(),
+                timestamp: now_iso.clone(),
+            },
+            Activity {
+                id: "a5".into(),
+                action: "moved".into(),
+                user: "Bob Smith".into(),
+                target: "\"Implement push notifications\" to In Progress".into(),
+                timestamp: now_iso.clone(),
+            },
         ];
 
         Self {
@@ -173,7 +403,8 @@ impl MockApi {
 
     pub fn columns(project_id: &str) -> Vec<Column> {
         DB.with(|db| {
-            let mut cols = db.borrow()
+            let mut cols = db
+                .borrow()
                 .columns
                 .get(project_id)
                 .cloned()
@@ -184,20 +415,38 @@ impl MockApi {
     }
 
     pub fn tasks(project_id: &str) -> Vec<Task> {
-        DB.with(|db| db.borrow().tasks.get(project_id).cloned().unwrap_or_default())
+        DB.with(|db| {
+            db.borrow()
+                .tasks
+                .get(project_id)
+                .cloned()
+                .unwrap_or_default()
+        })
     }
 
     pub fn task(project_id: &str, task_id: &str) -> Option<Task> {
         DB.with(|db| {
-            db.borrow().tasks.get(project_id)?
-                .iter().find(|t| t.id == task_id).cloned()
+            db.borrow()
+                .tasks
+                .get(project_id)?
+                .iter()
+                .find(|t| t.id == task_id)
+                .cloned()
         })
     }
 
     pub fn tasks_in_column(project_id: &str, column_id: &str) -> Vec<Task> {
         DB.with(|db| {
-            db.borrow().tasks.get(project_id)
-                .map(|tasks| tasks.iter().filter(|t| t.column_id == column_id).cloned().collect())
+            db.borrow()
+                .tasks
+                .get(project_id)
+                .map(|tasks| {
+                    tasks
+                        .iter()
+                        .filter(|t| t.column_id == column_id)
+                        .cloned()
+                        .collect()
+                })
                 .unwrap_or_default()
         })
     }
@@ -239,7 +488,10 @@ impl MockApi {
         };
         DB.with(|db| {
             let mut db = db.borrow_mut();
-            db.tasks.entry(project_id.into()).or_default().push(task.clone());
+            db.tasks
+                .entry(project_id.into())
+                .or_default()
+                .push(task.clone());
         });
         task
     }
@@ -282,9 +534,15 @@ impl MockApi {
             let tasks = MockApi::tasks(&proj.id);
             total += tasks.len();
             for t in &tasks {
-                if t.status == Status::Done { done += 1; }
-                if t.status == Status::InProgress { in_progress += 1; }
-                if MockApi::is_overdue(&t) { overdue += 1; }
+                if t.status == Status::Done {
+                    done += 1;
+                }
+                if t.status == Status::InProgress {
+                    in_progress += 1;
+                }
+                if MockApi::is_overdue(&t) {
+                    overdue += 1;
+                }
             }
         }
         let completion = if total > 0 {
@@ -308,4 +566,3 @@ impl MockApi {
 pub async fn mock_delay_ms(ms: u32) {
     veloasm::sleep(ms).await;
 }
-

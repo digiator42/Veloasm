@@ -18,4 +18,3 @@ pub fn PriorityBadge(priority: crate::api::Priority) -> DomNode {
         <span class={ class_names!("badge", class) }>{ label.to_string() }</span>
     }
 }
-

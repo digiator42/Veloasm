@@ -61,11 +61,11 @@ use std::rc::Rc;
 
 use wasm_bindgen::{JsCast, JsValue};
 
-use velo_ast::attr::{AttrValue, is_boolean_attribute};
+use velo_ast::attr::{is_boolean_attribute, AttrValue};
 use velo_ast::event::{EventAction, EventOp, EventValue, HandlerId};
 use velo_ast::expr::{Expr, Resolver};
-use velo_ast::path::ObjPath;
 use velo_ast::node::{Element, NativeRenderFn, Node};
+use velo_ast::path::ObjPath;
 use velo_ast::value::Value;
 use velo_ast::view::{HandlerRef, SignalDecl, SignalKind, View};
 
@@ -197,7 +197,9 @@ fn cap_value(value: Value, kind: SignalKind, cap: Option<usize>) -> Value {
     let (Some(limit), SignalKind::List) = (cap, kind) else {
         return value;
     };
-    let Value::List(mut items) = value else { return value };
+    let Value::List(mut items) = value else {
+        return value;
+    };
     if items.len() > limit {
         items.drain(..items.len() - limit);
     }
@@ -530,11 +532,7 @@ fn render_node(node: &Node, view: &View, rt: &Runtime, shim: &ResolverShim) -> D
             let alt = render_node(fallback, view, rt, shim);
             let when = when.clone();
             let shim = shim.clone();
-            crate::reactive_switch(
-                move || when.eval(&shim).truthy(),
-                content,
-                alt,
-            )
+            crate::reactive_switch(move || when.eval(&shim).truthy(), content, alt)
         }
 
         Node::Each { items, key, body } => render_each(items, key.as_ref(), body, view, rt, shim),
@@ -864,7 +862,11 @@ fn bind_plain_attribute(node: &DomNode, name: &str, expr: &Expr, shim: &Resolver
         if boolean {
             // A boolean attribute's *value* is its presence, so the effect
             // returns the name itself and `reactive_attribute` writes it.
-            return if v.truthy() { attr_name.clone() } else { String::new() };
+            return if v.truthy() {
+                attr_name.clone()
+            } else {
+                String::new()
+            };
         }
         if matches!(v, Value::Null) {
             String::new()
@@ -900,7 +902,9 @@ fn bind_value(node: &DomNode, expr: &Expr, shim: &ResolverShim) {
     // Element -> signal. A binding to a computed expression (`a + b`) has no
     // single writable target, so the reverse direction is skipped rather than
     // writing to an arbitrary cell.
-    let Some(target) = single_signal_id(expr) else { return };
+    let Some(target) = single_signal_id(expr) else {
+        return;
+    };
     let store = shim.store.clone();
     node.on("input", move |e: web_sys::Event| {
         let Some(el) = e.target() else { return };
@@ -908,8 +912,16 @@ fn bind_value(node: &DomNode, expr: &Expr, shim: &ResolverShim) {
             .clone()
             .dyn_into::<web_sys::HtmlInputElement>()
             .map(|i| i.value())
-            .or_else(|_| el.clone().dyn_into::<web_sys::HtmlTextAreaElement>().map(|t| t.value()))
-            .or_else(|_| el.clone().dyn_into::<web_sys::HtmlSelectElement>().map(|s| s.value()))
+            .or_else(|_| {
+                el.clone()
+                    .dyn_into::<web_sys::HtmlTextAreaElement>()
+                    .map(|t| t.value())
+            })
+            .or_else(|_| {
+                el.clone()
+                    .dyn_into::<web_sys::HtmlSelectElement>()
+                    .map(|s| s.value())
+            })
             .unwrap_or_default();
         store.write(&target, Value::Str(value));
     });
@@ -929,7 +941,9 @@ fn bind_checked(node: &DomNode, expr: &Expr, shim: &ResolverShim) {
         }
     }));
 
-    let Some(target) = single_signal_id(expr) else { return };
+    let Some(target) = single_signal_id(expr) else {
+        return;
+    };
     let store = shim.store.clone();
     node.on("change", move |e: web_sys::Event| {
         let Some(el) = e.target() else { return };
@@ -1078,7 +1092,11 @@ fn eval_event_value(
                     .dyn_into::<web_sys::HtmlInputElement>()
                     .ok()
                     .map(|i| i.value())
-                    .or_else(|| t.dyn_into::<web_sys::Node>().ok().and_then(|n| n.text_content()))
+                    .or_else(|| {
+                        t.dyn_into::<web_sys::Node>()
+                            .ok()
+                            .and_then(|n| n.text_content())
+                    })
             })
             .map(Value::Str)
             .unwrap_or(Value::Null),
@@ -1258,16 +1276,18 @@ fn render_each(
                 let view = view.clone();
                 let rt = rt.clone();
                 let container = container.clone();
-                move || reconcile(
-                    &container,
-                    &items_expr,
-                    Some(&key_expr),
-                    &body,
-                    &view,
-                    &rt,
-                    &outer_shim,
-                    &rows,
-                )
+                move || {
+                    reconcile(
+                        &container,
+                        &items_expr,
+                        Some(&key_expr),
+                        &body,
+                        &view,
+                        &rt,
+                        &outer_shim,
+                        &rows,
+                    )
+                }
             });
             container.retain_effect(handle);
         }
@@ -1278,16 +1298,18 @@ fn render_each(
                 let view = view.clone();
                 let rt = rt.clone();
                 let container = container.clone();
-                move || reconcile(
-                    &container,
-                    &items_expr,
-                    None,
-                    &body,
-                    &view,
-                    &rt,
-                    &outer_shim,
-                    &rows,
-                )
+                move || {
+                    reconcile(
+                        &container,
+                        &items_expr,
+                        None,
+                        &body,
+                        &view,
+                        &rt,
+                        &outer_shim,
+                        &rows,
+                    )
+                }
             });
             container.retain_effect(handle);
         }
@@ -1393,12 +1415,7 @@ fn reconcile(
 }
 
 /// Evaluate `f` with `item` bound as the innermost loop slot.
-fn eval_keyed(
-    key: &Expr,
-    item: &Value,
-    index: usize,
-    outer: &ResolverShim,
-) -> Value {
+fn eval_keyed(key: &Expr, item: &Value, index: usize, outer: &ResolverShim) -> Value {
     let _guard = LoopGuard::enter(item.clone(), index);
     let shim = outer.snapshot_with(LOOP_STACK.with(|s| s.borrow().clone()));
     key.eval(&shim)

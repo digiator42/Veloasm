@@ -15,3 +15,4 @@ js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 rand = "0.8"
+getrandom = { version = "0.2", features = ["js"] }

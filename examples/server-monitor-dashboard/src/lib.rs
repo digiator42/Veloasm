@@ -80,5 +80,3 @@ pub fn run_app() {
 
     mount(app_shell);
 }
-
-

@@ -22,7 +22,8 @@ pub fn KeyboardShortcuts() -> DomNode {
                     is_dark.set(!is_dark.get());
                 }
             }) as Box<dyn FnMut(web_sys::KeyboardEvent)>);
-            window.add_event_listener_with_callback("keydown", handler.as_ref().unchecked_ref())
+            window
+                .add_event_listener_with_callback("keydown", handler.as_ref().unchecked_ref())
                 .expect("bind keydown");
             // Leak the closure like DomNode::on does — the cleanup removes
             // the listener; in practice for a global handler this lives for
@@ -41,4 +42,3 @@ pub fn KeyboardShortcuts() -> DomNode {
         </div>
     }
 }
-

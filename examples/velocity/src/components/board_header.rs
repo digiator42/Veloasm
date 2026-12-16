@@ -1,16 +1,18 @@
-use veloasm::prelude::*;
 use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// The board page's top bar: title, a live search box (`bind:value`),
 /// quick-add task form (`on:submit` which auto-prevents default), and
 /// status-filter toggles (`class:` driven by signals).
 #[component]
-pub fn BoardHeader(project_name: String,
-                   search: RwSignal<String>,
-                   show_todo: RwSignal<bool>,
-                   show_inprogress: RwSignal<bool>,
-                   show_done: RwSignal<bool>,
-                   on_add: Rc<dyn Fn(String)>) -> DomNode {
+pub fn BoardHeader(
+    project_name: String,
+    search: RwSignal<String>,
+    show_todo: RwSignal<bool>,
+    show_inprogress: RwSignal<bool>,
+    show_done: RwSignal<bool>,
+    on_add: Rc<dyn Fn(String)>,
+) -> DomNode {
     // Local signal for the quick-add input (distinct from the live search box).
     let new_title = signal!(String::new());
     let on_add_c = on_add.clone();
@@ -39,5 +41,3 @@ pub fn BoardHeader(project_name: String,
         </div>
     }
 }
-
-

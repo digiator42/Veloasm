@@ -1,4 +1,3 @@
-
 /// Reusable presentational + stateful components for the Velocity dashboard.
 ///
 /// Each is annotated with `#[component]`, which synthesises a `<Name>Props`

@@ -177,4 +177,3 @@ pub fn debounced<F: FnMut() + 'static>(f: F, ms: u32) -> impl FnMut() {
         }
     }
 }
-

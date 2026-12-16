@@ -133,14 +133,14 @@
 //! to try — ship it via a matching `velo_ast` tree when that matters.)
 
 use proc_macro::TokenStream;
-use proc_macro2::{TokenStream as TokenStream2, Spacing, TokenTree};
+use proc_macro2::{Spacing, TokenStream as TokenStream2, TokenTree};
 use quote::quote;
 use syn::ext::IdentExt;
-use syn::parse::{Parse, ParseStream, Result};
 use syn::parse::discouraged::Speculative;
+use syn::parse::{Parse, ParseStream, Result};
 use syn::punctuated::Punctuated;
-use syn::{parse_macro_input, Expr as RustExpr, Ident, LitStr, Pat, Token};
 use syn::token::Paren;
+use syn::{parse_macro_input, Expr as RustExpr, Ident, LitStr, Pat, Token};
 
 /// Two-argument result alias for the lowering code, which reports via row
 /// grammar errors; `Result` stays syn's one-argument alias for the parser.
@@ -249,7 +249,11 @@ enum AttrValueSrc {
     /// `.cls` — Maud's class shorthand, a statically-on toggle.
     ClassLit(String),
     /// `class:cls=(expr)` — a conditional class toggle.
-    ClassCond { cls: String, expr: RustExpr, is_raw: bool },
+    ClassCond {
+        cls: String,
+        expr: RustExpr,
+        is_raw: bool,
+    },
     /// `${ expr }` — a raw `velo_ast::Expr` used directly (JS template-literal style).
     DollarExpr(RustExpr),
 }
@@ -506,10 +510,7 @@ fn parse_attr_rhs(input: ParseStream) -> Result<AttrValueSrc> {
     {
         let fork = input.fork();
         if let Ok(TokenTree::Punct(p)) = fork.parse::<TokenTree>() {
-            if p.as_char() == '$'
-                && p.spacing() == Spacing::Alone
-                && fork.peek(syn::token::Brace)
-            {
+            if p.as_char() == '$' && p.spacing() == Spacing::Alone && fork.peek(syn::token::Brace) {
                 input.advance_to(&fork);
                 let content;
                 syn::braced!(content in input);
@@ -525,7 +526,7 @@ fn parse_attr_rhs(input: ParseStream) -> Result<AttrValueSrc> {
         input.parse::<Token![|]>()?;
         let lit = LitStr::new(&ident.to_string(), ident.span());
         return Ok(AttrValueSrc::DollarExpr(
-            syn::parse_quote!(::veloasm::velo_ast::Expr::signal(#lit))
+            syn::parse_quote!(::veloasm::velo_ast::Expr::signal(#lit)),
         ));
     }
     if input.peek(syn::token::Brace) {
@@ -589,9 +590,7 @@ fn parse_node(input: ParseStream) -> Result<MNode> {
             }
             other => Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
-                format!(
-                    "vhtml: unknown `@{other}`; expected one of @if, @else, @for, @let, @Show"
-                ),
+                format!("vhtml: unknown `@{other}`; expected one of @if, @else, @for, @let, @Show"),
             )),
         };
     }
@@ -600,10 +599,7 @@ fn parse_node(input: ParseStream) -> Result<MNode> {
     {
         let fork = input.fork();
         if let Ok(TokenTree::Punct(p)) = fork.parse::<TokenTree>() {
-            if p.as_char() == '$'
-                && p.spacing() == Spacing::Alone
-                && fork.peek(syn::token::Brace)
-            {
+            if p.as_char() == '$' && p.spacing() == Spacing::Alone && fork.peek(syn::token::Brace) {
                 input.advance_to(&fork);
                 let content;
                 syn::braced!(content in input);
@@ -645,14 +641,14 @@ fn parse_node(input: ParseStream) -> Result<MNode> {
         return Ok(MNode::Text(input.parse()?));
     }
 
-// An element: `tag attr* { … }`, or `tag attr*;` for a childless element.
-//
-// The lookahead is what separates `section class="x" { … }` (an element) from
-// `count` (a bare expression). An identifier is an element when it is followed
-// by a block or by something that can start an attribute; otherwise it is a
-// value. Maud resolves `.cls` the same way, so `foo.bar` is a class shorthand
-// rather than a field access — which is why the rule is stated here rather than
-// left implicit.
+    // An element: `tag attr* { … }`, or `tag attr*;` for a childless element.
+    //
+    // The lookahead is what separates `section class="x" { … }` (an element) from
+    // `count` (a bare expression). An identifier is an element when it is followed
+    // by a block or by something that can start an attribute; otherwise it is a
+    // value. Maud resolves `.cls` the same way, so `foo.bar` is a class shorthand
+    // rather than a field access — which is why the rule is stated here rather than
+    // left implicit.
     // `type`, `ref`, `match` and friends are Rust keywords, so the lookahead has
     // to accept *any* identifier — `syn::Ident` alone would reject the very
     // attribute names HTML uses most.
@@ -700,9 +696,7 @@ fn parse_node(input: ParseStream) -> Result<MNode> {
         }
     }
 
-    Err(input.error(
-        "vhtml: expected an element, text, `(expr)`, or an @if / @for / @Show block",
-    ))
+    Err(input.error("vhtml: expected an element, text, `(expr)`, or an @if / @for / @Show block"))
 }
 
 /// Does the identifier at the cursor start an element rather than a value?
@@ -737,7 +731,10 @@ fn parse_let(input: ParseStream) -> Result<MNode> {
             ))
         }
     };
-    Ok(MNode::Let { name, value: Box::new(value) })
+    Ok(MNode::Let {
+        name,
+        value: Box::new(value),
+    })
 }
 
 /// `@Show(cond)` — reactive conditional. `cond` is either a signal id string
@@ -762,19 +759,28 @@ fn parse_show_cond(input: ParseStream) -> Result<ShowCond> {
             content.parse::<Token![|]>()?;
             let ident: Ident = content.parse()?;
             content.parse::<Token![|]>()?;
-            return Ok(ShowCond::Signal(LitStr::new(&ident.to_string(), ident.span())));
+            return Ok(ShowCond::Signal(LitStr::new(
+                &ident.to_string(),
+                ident.span(),
+            )));
         }
         // Single identifier inside parens: `@Show(flag)` → signal id
         let fork = content.fork();
         if fork.parse::<Ident>().is_ok() && fork.is_empty() {
             let ident: Ident = content.parse()?;
-            return Ok(ShowCond::Signal(LitStr::new(&ident.to_string(), ident.span())));
+            return Ok(ShowCond::Signal(LitStr::new(
+                &ident.to_string(),
+                ident.span(),
+            )));
         }
         return Ok(ShowCond::Rust(content.parse()?));
     }
     // `@Show active` — bare identifier, sugar for a signal id.
     let ident = input.call(Ident::parse_any)?;
-    Ok(ShowCond::Signal(LitStr::new(&ident.to_string(), ident.span())))
+    Ok(ShowCond::Signal(LitStr::new(
+        &ident.to_string(),
+        ident.span(),
+    )))
 }
 
 fn parse_block(input: ParseStream) -> Result<Vec<MNode>> {
@@ -1002,7 +1008,9 @@ fn block_tail(block: &syn::Block) -> Res<&RustExpr> {
 fn mentions_keyed(expr: &RustExpr, ctx: &[Frame]) -> bool {
     let mut idents = Vec::new();
     vars_in(expr, &mut idents);
-    idents.iter().any(|id| keyed_binding(ctx, &id.to_string()).is_some())
+    idents
+        .iter()
+        .any(|id| keyed_binding(ctx, &id.to_string()).is_some())
 }
 
 /// Interpret one row expression to an `Expr` token stream.
@@ -1062,7 +1070,13 @@ fn interpret(expr: &RustExpr, ctx: &[Frame]) -> Res<Option<TokenStream2>> {
             };
             let args: Vec<&RustExpr> = m.args.iter().collect();
             match (m.method.to_string().as_str(), args.as_slice()) {
-                ("get", [RustExpr::Lit(syn::ExprLit { lit: syn::Lit::Str(s), .. })]) => {
+                (
+                    "get",
+                    [RustExpr::Lit(syn::ExprLit {
+                        lit: syn::Lit::Str(s),
+                        ..
+                    })],
+                ) => {
                     let key = s.value();
                     Ok(Some(quote! {
                         #a::Expr::Member {
@@ -1106,14 +1120,21 @@ fn interpret(expr: &RustExpr, ctx: &[Frame]) -> Res<Option<TokenStream2>> {
             let l = required(&b.left, ctx)?;
             let r = required(&b.right, ctx)?;
             match &b.op {
-                syn::BinOp::Eq(_) | syn::BinOp::Ne(_) | syn::BinOp::Lt(_)
-                | syn::BinOp::Le(_) | syn::BinOp::Gt(_) | syn::BinOp::Ge(_) => {
+                syn::BinOp::Eq(_)
+                | syn::BinOp::Ne(_)
+                | syn::BinOp::Lt(_)
+                | syn::BinOp::Le(_)
+                | syn::BinOp::Gt(_)
+                | syn::BinOp::Ge(_) => {
                     let cmp = cmp_ident(&b.op);
                     Ok(Some(quote! {
                         #a::Expr::Cmp { op: #a::expr::CmpOp::#cmp, l: ::std::boxed::Box::new(#l), r: ::std::boxed::Box::new(#r) }
                     }))
                 }
-                syn::BinOp::Add(_) | syn::BinOp::Sub(_) | syn::BinOp::Mul(_) | syn::BinOp::Div(_) => {
+                syn::BinOp::Add(_)
+                | syn::BinOp::Sub(_)
+                | syn::BinOp::Mul(_)
+                | syn::BinOp::Div(_) => {
                     let op = arith_ident(&b.op);
                     Ok(Some(quote! {
                         #a::Expr::Arith { op: #a::expr::ArithOp::#op, l: ::std::boxed::Box::new(#l), r: ::std::boxed::Box::new(#r) }
@@ -1131,8 +1152,12 @@ fn interpret(expr: &RustExpr, ctx: &[Frame]) -> Res<Option<TokenStream2>> {
             }
             let inner = required(&u.expr, ctx)?;
             match u.op {
-                syn::UnOp::Not(_) => Ok(Some(quote!(#a::Expr::Not(::std::boxed::Box::new(#inner))))),
-                syn::UnOp::Neg(_) => Ok(Some(quote!(#a::Expr::Neg(::std::boxed::Box::new(#inner))))),
+                syn::UnOp::Not(_) => {
+                    Ok(Some(quote!(#a::Expr::Not(::std::boxed::Box::new(#inner)))))
+                }
+                syn::UnOp::Neg(_) => {
+                    Ok(Some(quote!(#a::Expr::Neg(::std::boxed::Box::new(#inner)))))
+                }
                 _ => Err(syn::Error::new_spanned(u, ROW_GRAMMAR)),
             }
         }
@@ -1193,17 +1218,20 @@ fn required(expr: &RustExpr, ctx: &[Frame]) -> Res<TokenStream2> {
 ///
 /// `Ok(None)` when nothing in the template touches the row: a keyed body is
 /// allowed plain `format!` over ordinary Rust state.
-fn format_expr(
-    call: &syn::ExprMacro,
-    ctx: &[Frame],
-) -> Res<Option<TokenStream2>> {
+fn format_expr(call: &syn::ExprMacro, ctx: &[Frame]) -> Res<Option<TokenStream2>> {
     let args: Vec<RustExpr> = syn::parse2::<MacroArgs>(call.mac.tokens.clone())?
         .0
         .into_iter()
         .collect();
 
     let (lit, rest) = match args.split_first() {
-        Some((RustExpr::Lit(syn::ExprLit { lit: syn::Lit::Str(s), .. }), rest)) => (s, rest),
+        Some((
+            RustExpr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(s),
+                ..
+            }),
+            rest,
+        )) => (s, rest),
         _ => {
             return Err(syn::Error::new_spanned(
                 call,
@@ -1269,7 +1297,10 @@ fn format_expr(
 
     // An inline name that is not a keyed binding is ordinary Rust capture;
     // the whole expression then stays a plain-Rust render.
-    if segs.iter().any(|s| matches!(s, Seg::Inline(name) if keyed_binding(ctx, name).is_none())) {
+    if segs
+        .iter()
+        .any(|s| matches!(s, Seg::Inline(name) if keyed_binding(ctx, name).is_none()))
+    {
         return Ok(None);
     }
 
@@ -1580,13 +1611,9 @@ fn expand_node(node: &MNode, ctx: &[Frame]) -> Res<TokenStream2> {
             Ok(quote! { #a::Node::text_expr(#rendered) })
         }
 
-        MNode::RawExpr(expr) => {
-            Ok(quote! { #a::Node::text_expr(#expr) })
-        }
+        MNode::RawExpr(expr) => Ok(quote! { #a::Node::text_expr(#expr) }),
 
-        MNode::DollarExpr(expr) => {
-            Ok(quote! { #a::Node::text_expr(#expr) })
-        }
+        MNode::DollarExpr(expr) => Ok(quote! { #a::Node::text_expr(#expr) }),
 
         MNode::If {
             test,
@@ -1651,7 +1678,12 @@ fn expand_node(node: &MNode, ctx: &[Frame]) -> Res<TokenStream2> {
         // The keyed form trades plain Rust for reconciliation: rows become
         // values, the body becomes one template, and moved rows are placed
         // rather than rebuilt. See `interpret` for the row grammar.
-        MNode::For { pat, iter, key, body } => match key {
+        MNode::For {
+            pat,
+            iter,
+            key,
+            body,
+        } => match key {
             None => {
                 let pat = pat.as_ref();
                 let body_tokens = expand_children(body, ctx)?;
@@ -1666,14 +1698,13 @@ fn expand_node(node: &MNode, ctx: &[Frame]) -> Res<TokenStream2> {
                 })
             }
             Some(key) => {
-                let (name, index) =
-                    row_bindings(pat).ok_or_else(|| {
-                        syn::Error::new_spanned(
-                            pat,
-                            "vhtml: a keyed `@for` binds `t`, or `(t, i)` for the index — \
+                let (name, index) = row_bindings(pat).ok_or_else(|| {
+                    syn::Error::new_spanned(
+                        pat,
+                        "vhtml: a keyed `@for` binds `t`, or `(t, i)` for the index — \
                              other patterns have no value form",
-                        )
-                    })?;
+                    )
+                })?;
 
                 // Push this loop's frame, then lower the key and the body
                 // against it. The key resolves with the frame already in
@@ -1769,9 +1800,7 @@ fn expand_show(el: &MElement, ctx: &[Frame], is_suspense: bool) -> Res<TokenStre
                         let id = lit.value();
                         quote! { #a::Expr::signal(#id) }
                     }
-                    Some(AttrValueSrc::Splice(expr)) => {
-                        lower_splice(expr, ctx, emit_test)?
-                    }
+                    Some(AttrValueSrc::Splice(expr)) => lower_splice(expr, ctx, emit_test)?,
                     Some(AttrValueSrc::RawExpr(expr)) => {
                         quote! { #expr }
                     }
@@ -1828,9 +1857,8 @@ fn expand_show(el: &MElement, ctx: &[Frame], is_suspense: bool) -> Res<TokenStre
         }
     }
 
-    let when = when.ok_or_else(|| {
-        syn::Error::new_spanned(&el.tag, "`<Show>` requires a `when` attribute")
-    })?;
+    let when = when
+        .ok_or_else(|| syn::Error::new_spanned(&el.tag, "`<Show>` requires a `when` attribute"))?;
     let fallback = fallback.unwrap_or_else(|| quote! { #a::Node::text("") });
     let children = expand_children(&el.children, ctx)?;
 
@@ -1930,8 +1958,9 @@ impl Parse for VhtmlInput {
             present: false,
         });
 
-        let nodes =
-            Punctuated::<MNode, Token![,]>::parse_terminated(input)?.into_iter().collect();
+        let nodes = Punctuated::<MNode, Token![,]>::parse_terminated(input)?
+            .into_iter()
+            .collect();
         Ok(VhtmlInput { schema, nodes })
     }
 }
@@ -1980,9 +2009,10 @@ fn parse_schema(input: ParseStream) -> Result<Schema> {
             "vhtml: `schema { }` declares nothing — list the signals the island may name, or drop the header",
         ));
     }
-    if let Some(e) = errors.into_iter().reduce(|a, b| {
-        syn::Error::new(a.span(), format!("{}\n{}", a, b))
-    }) {
+    if let Some(e) = errors
+        .into_iter()
+        .reduce(|a, b| syn::Error::new(a.span(), format!("{}\n{}", a, b)))
+    {
         return Err(e);
     }
     Ok(Schema {
@@ -1995,14 +2025,21 @@ fn parse_schema(input: ParseStream) -> Result<Schema> {
 fn collect_signal_uses<'a>(nodes: &'a [MNode], out: &mut Vec<&'a LitStr>) {
     for node in nodes {
         match node {
-            MNode::Show { when, then, otherwise, .. } => {
+            MNode::Show {
+                when,
+                then,
+                otherwise,
+                ..
+            } => {
                 if let ShowCond::Signal(lit) = when {
                     out.push(lit);
                 }
                 collect_signal_uses(then, out);
                 collect_signal_uses(otherwise, out);
             }
-            MNode::If { then, otherwise, .. } => {
+            MNode::If {
+                then, otherwise, ..
+            } => {
                 collect_signal_uses(then, out);
                 collect_signal_uses(otherwise, out);
             }

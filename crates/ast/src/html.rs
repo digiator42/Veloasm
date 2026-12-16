@@ -24,10 +24,10 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::attr::{AttrValue, is_boolean_attribute, is_raw_text_element, is_void_element};
+use crate::attr::{is_boolean_attribute, is_raw_text_element, is_void_element, AttrValue};
 use crate::expr::{Expr, Resolver};
-use crate::path::ObjPath;
 use crate::node::Node;
+use crate::path::ObjPath;
 use crate::value::Value;
 use crate::view::{HandlerRef, SignalDecl, View};
 
@@ -68,7 +68,9 @@ pub fn escape_attr(input: &str) -> String {
 /// Only the sequence that could *terminate* the element is escaped, because
 /// that is the only way markup inside `<script>` becomes markup.
 pub fn escape_raw_text(input: &str) -> String {
-    input.replace("</script", "<\\/script").replace("</style", "<\\/style")
+    input
+        .replace("</script", "<\\/script")
+        .replace("</style", "<\\/style")
 }
 
 /// Escape JSON so it is safe to embed verbatim inside a `<script>` element.
@@ -454,7 +456,7 @@ fn write_node(
             );
         }
 
-Node::Slot { name } => {
+        Node::Slot { name } => {
             // A slot outside a component has nothing to fill it; render nothing.
             let _ = name;
         }
@@ -542,11 +544,7 @@ fn write_attributes(
             AttrValue::StyleProp { prop, value } => {
                 let v = value.eval(r);
                 if v.truthy() {
-                    let _ = write!(
-                        out,
-                        r#" style="{prop}:{}""#,
-                        escape_attr(&v.to_text())
-                    );
+                    let _ = write!(out, r#" style="{prop}:{}""#, escape_attr(&v.to_text()));
                 }
             }
 
@@ -878,9 +876,8 @@ mod tests {
 
     #[test]
     fn seed_island_is_a_sibling_not_a_child() {
-        let view =
-            View::new("t", Node::element("tr").child(Node::text("row")))
-                .with_signal(SignalDecl::count("count", 3.0));
+        let view = View::new("t", Node::element("tr").child(Node::text("row")))
+            .with_signal(SignalDecl::count("count", 3.0));
         let doc = render_document(&view, &HtmlOptions::new());
         assert!(doc.contains("</tr><script"), "{doc}");
         assert!(doc.contains("count"), "{doc}");

@@ -14,4 +14,3 @@ pub fn Chart(stats: crate::api::DashboardStats) -> DomNode {
         </div>
     }
 }
-

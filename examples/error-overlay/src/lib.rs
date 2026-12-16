@@ -15,4 +15,3 @@ pub fn main() {
     };
     mount(shell);
 }
-

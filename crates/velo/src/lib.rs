@@ -14,7 +14,10 @@
 
 /// The `view!`, `#[component]`, `routes!`, and `#[route]` procedural macros
 /// (defined in the companion `velo_macro` package).
-pub use velo_macro::{app, component, error, layout, loading, not_found, page, route, routes, route_path, view, vhtml};
+pub use velo_macro::{
+    app, component, error, layout, loading, mview, not_found, page, route, route_path, routes,
+    vhtml, view,
+};
 
 // =============================================================================
 // DX toolkit modules — timers, SSE, stream/scroll helpers
@@ -497,10 +500,7 @@ where
 }
 
 /// Internal: construct an effect, register it, run it once, flush queues, return handle.
-fn create_effect_inner(
-    func: Box<dyn FnMut()>,
-    cleanup: Option<Box<dyn FnOnce()>>,
-) -> EffectHandle {
+fn create_effect_inner(func: Box<dyn FnMut()>, cleanup: Option<Box<dyn FnOnce()>>) -> EffectHandle {
     let next_id = EFFECT_COUNTER.with(|counter| {
         let mut c = counter.borrow_mut();
         *c += 1;
@@ -541,7 +541,9 @@ fn create_effect_inner(
         }
     });
 
-    EffectHandle { effect: effect_rc_clone }
+    EffectHandle {
+        effect: effect_rc_clone,
+    }
 }
 
 /// Dispose an effect by its handle. Runs cleanup (if any) and marks the
@@ -1240,10 +1242,8 @@ pub async fn sleep(ms: u32) {
             let window = web_sys::window().expect(
                 "veloasm: No global window found. Are you running in a browser environment?",
             );
-            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
-                &resolve,
-                ms as i32,
-            );
+            let _ =
+                window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms as i32);
         },
     );
     let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
@@ -1384,10 +1384,8 @@ pub async fn fetch(url: &str) -> Result<VeloResponse, JsValue> {
         future.await?
     };
 
-    let response: web_sys::Response =
-        wasm_bindgen::JsCast::dyn_into(response).map_err(|_| {
-            JsValue::from_str("veloasm: fetch resolved to a non-Response object")
-        })?;
+    let response: web_sys::Response = wasm_bindgen::JsCast::dyn_into(response)
+        .map_err(|_| JsValue::from_str("veloasm: fetch resolved to a non-Response object"))?;
     Ok(VeloResponse::from_response(response))
 }
 
@@ -1419,21 +1417,21 @@ pub async fn fetch_json<T>(url: &str) -> Result<T, FetchError>
 where
     T: serde::de::DeserializeOwned,
 {
-    let window = web_sys::window()
-        .ok_or_else(|| FetchError::Network("No window for fetch".into()))?;
+    let window =
+        web_sys::window().ok_or_else(|| FetchError::Network("No window for fetch".into()))?;
 
     let opts = web_sys::RequestInit::new();
-    opts.set_headers(&JsValue::from_serde(&serde_json::json!({
-        "accept": "application/json",
-    }))
-    .map_err(|e| FetchError::Network(format!("could not build the Accept header: {e}")))?);
+    opts.set_headers(
+        &JsValue::from_serde(&serde_json::json!({
+            "accept": "application/json",
+        }))
+        .map_err(|e| FetchError::Network(format!("could not build the Accept header: {e}")))?,
+    );
 
     let promise = window.fetch_with_str_and_init(url, &opts);
     let response = wasm_bindgen_futures::JsFuture::from(promise).await?;
-    let response: web_sys::Response =
-        wasm_bindgen::JsCast::dyn_into(response).map_err(|_| {
-            FetchError::Decode("fetch resolved to a non-Response".into())
-        })?;
+    let response: web_sys::Response = wasm_bindgen::JsCast::dyn_into(response)
+        .map_err(|_| FetchError::Decode("fetch resolved to a non-Response".into()))?;
 
     if !response.ok() {
         return Err(FetchError::Status {
@@ -1444,7 +1442,8 @@ where
 
     let json_promise = response.json()?;
     let json: JsValue = wasm_bindgen_futures::JsFuture::from(json_promise).await?;
-    json.into_serde().map_err(|e| FetchError::Decode(e.to_string()))
+    json.into_serde()
+        .map_err(|e| FetchError::Decode(e.to_string()))
 }
 
 // =============================================================================
@@ -1541,12 +1540,8 @@ impl RequestBuilder {
     /// JSON body: serializes `value` and sets `content-type: application/json`.
     /// Requires the `json` feature.
     #[cfg(feature = "json")]
-    pub fn json_body<T: serde::Serialize>(
-        mut self,
-        value: &T,
-    ) -> Result<Self, FetchError> {
-        let text =
-            serde_json::to_string(value).map_err(|e| FetchError::Decode(e.to_string()))?;
+    pub fn json_body<T: serde::Serialize>(mut self, value: &T) -> Result<Self, FetchError> {
+        let text = serde_json::to_string(value).map_err(|e| FetchError::Decode(e.to_string()))?;
         self.headers
             .push(("content-type".to_string(), "application/json".to_string()));
         self.body = Some(JsValue::from_str(&text));
@@ -1571,21 +1566,15 @@ impl RequestBuilder {
             init.set_body(body);
         }
 
-        let request =
-            web_sys::Request::new_with_str_and_init(&self.url, &init).map_err(|_| {
-                FetchError::Network(format!("veloasm: bad request URL {}", self.url))
-            })?;
+        let request = web_sys::Request::new_with_str_and_init(&self.url, &init)
+            .map_err(|_| FetchError::Network(format!("veloasm: bad request URL {}", self.url)))?;
         // `fetch` lives on `Window` in web-sys, not on `Request`.
         let window = web_sys::window()
             .ok_or_else(|| FetchError::Network("veloasm: No global window found".into()))?;
-        let response = wasm_bindgen_futures::JsFuture::from(
-            window.fetch_with_request(&request),
-        )
-        .await?;
+        let response =
+            wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request)).await?;
         let response: web_sys::Response = wasm_bindgen::JsCast::dyn_into(response)
-            .map_err(|_| {
-                FetchError::Decode("veloasm: fetch resolved to a non-Response".into())
-            })?;
+            .map_err(|_| FetchError::Decode("veloasm: fetch resolved to a non-Response".into()))?;
 
         if !response.ok() {
             return Err(FetchError::Status {
@@ -1612,7 +1601,8 @@ where
     let response = request(url).method("POST").json_body(body)?.send().await?;
     let json_promise = response.inner.json()?;
     let json: JsValue = wasm_bindgen_futures::JsFuture::from(json_promise).await?;
-    json.into_serde().map_err(|e| FetchError::Decode(e.to_string()))
+    json.into_serde()
+        .map_err(|e| FetchError::Decode(e.to_string()))
 }
 
 // =============================================================================
@@ -1631,7 +1621,9 @@ where
 /// pre-load the destination route's chunk instead of (or in addition to) the
 /// raw payload.
 pub fn prefetch(url: &str) {
-    let Some(window) = web_sys::window() else { return };
+    let Some(window) = web_sys::window() else {
+        return;
+    };
     // window.fetch_with_str starts the request immediately. We hold the
     // Promise so a later `fetch` can await the same in-flight request.
     let promise = window.fetch_with_str(url);
@@ -2142,8 +2134,7 @@ impl DomNode {
         // Registry shared by every contributor. `order` fixes the class order
         // so the rebuilt className is deterministic (base first, then toggles
         // in declaration order).
-        let state: Rc<RefCell<BTreeMap<String, bool>>> =
-            Rc::new(RefCell::new(BTreeMap::new()));
+        let state: Rc<RefCell<BTreeMap<String, bool>>> = Rc::new(RefCell::new(BTreeMap::new()));
         let mut order: Vec<String> = base.split_whitespace().map(str::to_string).collect();
         for (name, _) in &toggles {
             order.push((*name).to_string());
@@ -2833,7 +2824,9 @@ fn parse_query_string(query: &str) -> HashMap<String, String> {
 }
 
 fn url_decode(s: &str) -> String {
-    percent_encoding::percent_decode_str(s).decode_utf8_lossy().to_string()
+    percent_encoding::percent_decode_str(s)
+        .decode_utf8_lossy()
+        .to_string()
 }
 
 /// Programmatically updates the browser URL and alerts the active Route Signal
@@ -2863,7 +2856,13 @@ pub fn init_router_listeners() {
 
     let on_popstate = Closure::wrap(Box::new(move |_e: web_sys::PopStateEvent| {
         let current_path_str = web_sys::window().unwrap().location().pathname().unwrap();
-        let query = parse_query_string(&web_sys::window().unwrap().location().search().unwrap_or_default());
+        let query = parse_query_string(
+            &web_sys::window()
+                .unwrap()
+                .location()
+                .search()
+                .unwrap_or_default(),
+        );
 
         CURRENT_PATH.with(|path_signal| {
             path_signal.set(current_path_str);
@@ -3013,7 +3012,9 @@ pub fn default_error_fallback() -> DomNode {
     let div = DomNode::element("div");
     div.reactive_attribute("class", move || "veloasm-error-boundary".to_string());
     let p = DomNode::element("p");
-    p.append(&DomNode::text("Something went wrong rendering this subtree."));
+    p.append(&DomNode::text(
+        "Something went wrong rendering this subtree.",
+    ));
     div.append(&p);
     div
 }
@@ -3056,8 +3057,7 @@ pub fn error_boundary(fallback: DomNode, build: Box<dyn FnOnce() -> DomNode + 's
     BOUNDARY_STACK.with(|s| s.borrow_mut().push(status.clone()));
 
     // On native this also catches real unwinding panics inside the subtree.
-    let built =
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(Box::new(move || build())));
+    let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(Box::new(move || build())));
 
     BOUNDARY_STACK.with(|s| {
         s.borrow_mut().pop();
@@ -3361,7 +3361,9 @@ pub fn Head(props: HeadProps) -> DomNode {
         if let Some(t) = doc.query_selector("title").ok().flatten() {
             t.set_text_content(Some(&title));
         } else {
-            let t = doc.create_element("title").expect("veloasm: create title element");
+            let t = doc
+                .create_element("title")
+                .expect("veloasm: create title element");
             t.set_text_content(Some(&title));
             if let Some(head) = doc.query_selector("head").ok().flatten() {
                 head.append_child(&t).ok();
@@ -3500,26 +3502,9 @@ pub mod prelude {
 
     // Re-export core reactive primitives
     pub use crate::{
-        batch,
-        create_effect,
-        create_effect_with_cleanup,
-        create_memo,
-        create_resource,
-        create_signal,
-        memo,
-        provide_context,
-        signal,
-        signal_vec,
-        sleep,
-        use_context,
-        use_dynamic,
-        with_context,
-        ReadSignal,
-        Resource,
-        RwSignal,
-        Signal,
-        SignalVec,
-        WriteSignal,
+        batch, create_effect, create_effect_with_cleanup, create_memo, create_resource,
+        create_signal, memo, provide_context, signal, signal_vec, sleep, use_context, use_dynamic,
+        with_context, ReadSignal, Resource, RwSignal, Signal, SignalVec, WriteSignal,
     };
 
     // Re-export the signal-unwrapping machinery used by the view! macro
@@ -3528,20 +3513,18 @@ pub mod prelude {
     pub use crate::{signal_value, ViewValue};
 
     // Re-export the class_names! join helper + its trait
+    pub use crate::class_names;
     #[doc(hidden)]
     pub use crate::ClassNames;
-    pub use crate::class_names;
 
     // Re-export primary DOM manipulation types and helpers
-    pub use crate::{
-        document, mount, mount_at, DomNode, RenderDynamic, RootHandle,
-    };
+    pub use crate::{document, mount, mount_at, DomNode, RenderDynamic, RootHandle};
 
     // Re-export router structures
     pub use crate::{
         app_layouts, boundary_fault, collected_routes, default_error_fallback, error_boundary,
-        AppRouter, Head, HeadProps, is_path_active, LayoutFn, Link, LinkProps, navigate_to,
-        register_app_layouts, Route, RouteRegistration, Router, RouterProps,
+        is_path_active, navigate_to, register_app_layouts, AppRouter, Head, HeadProps, LayoutFn,
+        Link, LinkProps, Route, RouteRegistration, Router, RouterProps,
     };
 
     // Re-export the JS `fetch` sugar (fetch / request builder / typed JSON)
@@ -3551,7 +3534,10 @@ pub mod prelude {
 
     // Re-export the view! + #[component] + routes! + #[route] + app!/#[page]
     // procedural macros, plus vhtml! (Maud syntax -> the shared AST)
-    pub use crate::{app, component, error, layout, loading, not_found, page, route, routes, route_path, view, vhtml};
+    pub use crate::{
+        app, component, error, layout, loading, not_found, page, route, route_path, routes, vhtml,
+        view,
+    };
 
     // Re-export the shorthand convenience macros. `signal!` shares its name with
     // the `signal` value already re-exported above, so the macro rides along on
@@ -3559,7 +3545,9 @@ pub mod prelude {
     pub use crate::{clone, context, effect, provide};
 
     // Re-export the DX toolkit: timers/debounce, SSE, stream + scroll helpers.
-    pub use crate::{debounced, interval, scroll_to_bottom, sse, stream_lines, timeout, LineSplitter};
+    pub use crate::{
+        debounced, interval, scroll_to_bottom, sse, stream_lines, timeout, LineSplitter,
+    };
 
     // Re-export the built-in control-flow component `Show`.
     pub use crate::Show;
@@ -3588,9 +3576,18 @@ mod reactivity_tests {
         assert_eq!(m.get(), 0);
         // Change the source signal to Some(42). Memo should recompute to 42.
         value.set(Some(42));
-        assert_eq!(m.get(), 42, "memo did not recompute after source became Some");
+        assert_eq!(
+            m.get(),
+            42,
+            "memo did not recompute after source became Some"
+        );
         let log = log.borrow();
-        assert_eq!(*log.last().unwrap(), 42, "memo closure last run should be 42; log={:?}", *log);
+        assert_eq!(
+            *log.last().unwrap(),
+            42,
+            "memo closure last run should be 42; log={:?}",
+            *log
+        );
     }
 
     #[test]
@@ -3633,7 +3630,11 @@ mod reactivity_tests {
         // Change source to Some(42) → memo inside the enclosing effect must recompute.
         value.set(Some(42));
         let captured = m_holder.borrow().clone().unwrap();
-        assert_eq!(captured.get(), 42, "memo created inside an effect did not react to source");
+        assert_eq!(
+            captured.get(),
+            42,
+            "memo created inside an effect did not react to source"
+        );
         assert!(
             log.borrow().contains(&42),
             "memo closure never ran with 42; log={:?}",
@@ -3653,7 +3654,11 @@ mod reactivity_tests {
         });
         let _ = h;
         value.set(Some(7));
-        assert_eq!(*seen.borrow(), vec![7], "effect did not re-run after source became Some");
+        assert_eq!(
+            *seen.borrow(),
+            vec![7],
+            "effect did not re-run after source became Some"
+        );
     }
 
     #[test]
@@ -3795,9 +3800,17 @@ mod reactivity_tests {
                 "scope did not adopt the effect"
             );
         });
-        assert_eq!(live_effect_count(), base + 1, "effect died before guard drop");
+        assert_eq!(
+            live_effect_count(),
+            base + 1,
+            "effect died before guard drop"
+        );
         s.set(1);
-        assert_eq!(*seen.borrow(), vec![0, 1], "effect not reactive while guarded");
+        assert_eq!(
+            *seen.borrow(),
+            vec![0, 1],
+            "effect not reactive while guarded"
+        );
         drop(guard);
         assert_eq!(live_effect_count(), base, "guard drop did not dispose");
         s.set(2);
@@ -3859,7 +3872,10 @@ mod reactivity_tests {
             vec![false, false, true]
         );
         // Pure removal (stales already evicted from live_old): no moves.
-        assert_eq!(plan_keyed_moves(&["b", "c"], &["b", "c"]), vec![false, false]);
+        assert_eq!(
+            plan_keyed_moves(&["b", "c"], &["b", "c"]),
+            vec![false, false]
+        );
         // Front eviction (log-style trim): no moves.
         assert_eq!(
             plan_keyed_moves(&["b", "c", "d"], &["b", "c", "d"]),
@@ -3962,12 +3978,18 @@ mod reactivity_tests {
 /// Returns entropy in bits per byte (0.0..=8.0).
 pub fn shannon_entropy_bytes(bytes: &[u8]) -> f64 {
     let len = bytes.len() as f64;
-    if len == 0.0 { return 0.0; }
+    if len == 0.0 {
+        return 0.0;
+    }
     let mut freq = [0usize; 256];
-    for &b in bytes { freq[b as usize] += 1; }
+    for &b in bytes {
+        freq[b as usize] += 1;
+    }
     let mut entropy = 0.0f64;
     for f in freq.iter().take(256) {
-        if *f == 0 { continue; }
+        if *f == 0 {
+            continue;
+        }
         let p = (*f as f64) / len;
         entropy -= p * p.log2();
     }
@@ -3977,5 +3999,3 @@ pub fn shannon_entropy_bytes(bytes: &[u8]) -> f64 {
 pub fn shannon_entropy_str(s: &str) -> f64 {
     shannon_entropy_bytes(s.as_bytes())
 }
-
-

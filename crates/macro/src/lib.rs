@@ -97,7 +97,12 @@ fn try_parse_arrow(input: ParseStream) -> Option<ArrowClosure> {
 /// Supports `async () => { ... }` for async event handlers (dispatched via
 /// wasm-bindgen-futures).
 fn parse_event_handler_value(input: ParseStream) -> Result<Expr> {
-    if let Some(ArrowClosure { asyncness, inputs, body }) = try_parse_arrow(input) {
+    if let Some(ArrowClosure {
+        asyncness,
+        inputs,
+        body,
+    }) = try_parse_arrow(input)
+    {
         let closure: Expr = if asyncness.is_some() {
             // Async handler: spawn a future via wasm-bindgen-futures
             if inputs.is_empty() {
@@ -473,7 +478,6 @@ impl Parse for VNode {
     }
 }
 
-
 impl ToTokens for VNode {
     fn to_tokens(&self, tokens: &mut TokenStream2) {
         match self {
@@ -482,20 +486,18 @@ impl ToTokens for VNode {
                     veloasm::DomNode::text(#txt)
                 });
             }
-            VNode::ReactiveExpression(expr) => {
-                match expr {
-                    Expr::Closure(_) => {
-                        tokens.extend(quote! {
-                            veloasm::DomNode::render_expression(#expr)
-                        });
-                    }
-                    _ => {
-                        tokens.extend(quote! {
-                            veloasm::DomNode::render_expression(move || veloasm::signal_value!(#expr))
-                        });
-                    }
+            VNode::ReactiveExpression(expr) => match expr {
+                Expr::Closure(_) => {
+                    tokens.extend(quote! {
+                        veloasm::DomNode::render_expression(#expr)
+                    });
                 }
-            }
+                _ => {
+                    tokens.extend(quote! {
+                        veloasm::DomNode::render_expression(move || veloasm::signal_value!(#expr))
+                    });
+                }
+            },
             VNode::ForLoop {
                 pat,
                 expr,
@@ -751,7 +753,11 @@ impl ToTokens for VNode {
                         }
                         // `HeadProps.meta` is `Option<Vec<(String, String)>>`, so a
                         // braced `meta={ vec![..] }` (or array) needs `Some(..)`.
-                        let title_final: TokenStream2 = if has_title { title_val } else { quote! { None } };
+                        let title_final: TokenStream2 = if has_title {
+                            title_val
+                        } else {
+                            quote! { None }
+                        };
                         let meta_final: TokenStream2 = if has_meta {
                             quote! { Some(#meta_val) }
                         } else {
@@ -766,15 +772,16 @@ impl ToTokens for VNode {
                         return;
                     }
 
-
                     // All other components use a generated `<Name>Props` struct.
                     // `#[component]` synthesizes `NameProps` with one field per
                     // parameter, so attributes are matched BY NAME and may appear
                     // in any order. Children (either nested nodes or a `children=`
                     // attribute) map to the `children` field to support
                     // `<Panel>{..}</Panel>` composition.
-                    let props_ident =
-                        syn::Ident::new(&format!("{}Props", component_name), proc_macro2::Span::call_site());
+                    let props_ident = syn::Ident::new(
+                        &format!("{}Props", component_name),
+                        proc_macro2::Span::call_site(),
+                    );
 
                     let mut children_field: Option<TokenStream2> = None;
                     let mut struct_fields: Vec<TokenStream2> = Vec::new();
@@ -1059,14 +1066,13 @@ impl ToTokens for VNode {
                             // Fold everything into a single reactive_attribute
                             // effect that reads the base and every toggle, so
                             // one effect owns the attribute end-to-end.
-                            let reactive_vals: Vec<proc_macro2::TokenStream> = reactive_base
-                                .iter()
-                                .map(|rb| reactive_value(rb))
-                                .collect();
+                            let reactive_vals: Vec<proc_macro2::TokenStream> =
+                                reactive_base.iter().map(|rb| reactive_value(rb)).collect();
                             let toggle_checks: Vec<proc_macro2::TokenStream> = toggle_classes
                                 .iter()
                                 .map(|(name, val)| {
-                                    let name_lit = syn::LitStr::new(name, proc_macro2::Span::call_site());
+                                    let name_lit =
+                                        syn::LitStr::new(name, proc_macro2::Span::call_site());
                                     let rv = reactive_value(val);
                                     quote! { if #rv { __parts.push(#name_lit.to_string()); } }
                                 })
@@ -1188,8 +1194,11 @@ pub fn component(attr: TokenStream, item: TokenStream) -> TokenStream {
             syn::FnArg::Typed(pt) => pt,
             syn::FnArg::Receiver(_) => {
                 return TokenStream::from(
-                    syn::Error::new_spanned(input, "veloasm #[component] cannot take a `self` receiver")
-                        .to_compile_error(),
+                    syn::Error::new_spanned(
+                        input,
+                        "veloasm #[component] cannot take a `self` receiver",
+                    )
+                    .to_compile_error(),
                 );
             }
         };
@@ -1267,19 +1276,16 @@ pub fn component(attr: TokenStream, item: TokenStream) -> TokenStream {
 pub fn routes(input: TokenStream) -> TokenStream {
     let routes = parse_macro_input!(input as RouteList);
 
-    let route_entries = routes
-        .0
-        .iter()
-        .map(|(path, component)| {
-            let path_lit = path;
-            let comp = component;
-            quote! {
-                veloasm::Route {
-                    path: #path_lit,
-                    component: #comp,
-                }
+    let route_entries = routes.0.iter().map(|(path, component)| {
+        let path_lit = path;
+        let comp = component;
+        quote! {
+            veloasm::Route {
+                path: #path_lit,
+                component: #comp,
             }
-        });
+        }
+    });
 
     let expanded = quote! {
         vec![#(#route_entries),*]
@@ -1329,7 +1335,10 @@ pub fn route(attr: TokenStream, item: TokenStream) -> TokenStream {
             "veloasm: #[route] components take no arguments — read params via AppRouter::use_param",
         ).to_compile_error());
     }
-    func.sig.output = syn::ReturnType::Type(Default::default(), Box::new(syn::parse_quote!(veloasm::DomNode)));
+    func.sig.output = syn::ReturnType::Type(
+        Default::default(),
+        Box::new(syn::parse_quote!(veloasm::DomNode)),
+    );
     let fn_ident = func.sig.ident.clone();
     TokenStream::from(quote! {
         #func
@@ -1405,7 +1414,9 @@ fn collect_app_files(base: &Path) -> Vec<AppFile> {
     let mut out = Vec::new();
     let mut stack = vec![base.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_dir() {
@@ -1458,7 +1469,13 @@ fn module_ident(rel: &str) -> syn::Ident {
 fn sanitize_ident(s: &str) -> String {
     let mut out: String = s
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '_'
+            }
+        })
         .collect();
     if out.is_empty() || out.chars().next().is_some_and(|c| c.is_ascii_digit()) {
         out.insert(0, 'p');
@@ -1481,7 +1498,11 @@ fn route_data(rel: &str) -> RouteData {
     let stem = rel.strip_suffix(".rs").unwrap_or(rel);
     let mut segs: Vec<&str> = stem.split('/').collect();
     segs.pop(); // drop the `page` filename
-    let mut data = RouteData { path: "/".to_string(), fmt: "/".to_string(), ..Default::default() };
+    let mut data = RouteData {
+        path: "/".to_string(),
+        fmt: "/".to_string(),
+        ..Default::default()
+    };
     for seg in segs {
         let mut catch_all = false;
         if let Some(inner) = seg.strip_prefix("[...").and_then(|s| s.strip_suffix(']')) {
@@ -1618,7 +1639,6 @@ fn validate_route_literal(input: &str, base: &Path) -> core::result::Result<(), 
     ))
 }
 
-
 /// Layout chain (nearest segment layout -> ... -> root layout) for a page rel.
 fn layout_chain(rel: &str, files: &[AppFile]) -> Vec<String> {
     let dir = match rel.rsplit_once('/') {
@@ -1636,12 +1656,22 @@ fn layout_chain(rel: &str, files: &[AppFile]) -> Vec<String> {
     }
     let mut out = Vec::new();
     for d in dirs.iter().rev() {
-        let layout_rel = if d.is_empty() { "layout.rs".into() } else { format!("{d}/layout.rs") };
-        if files.iter().any(|f| f.rel == layout_rel && f.kind == AppFileKind::Layout) {
+        let layout_rel = if d.is_empty() {
+            "layout.rs".into()
+        } else {
+            format!("{d}/layout.rs")
+        };
+        if files
+            .iter()
+            .any(|f| f.rel == layout_rel && f.kind == AppFileKind::Layout)
+        {
             out.push(layout_rel);
         }
     }
-    if files.iter().any(|f| f.rel == "layout.rs" && f.kind == AppFileKind::Layout) {
+    if files
+        .iter()
+        .any(|f| f.rel == "layout.rs" && f.kind == AppFileKind::Layout)
+    {
         out.push("layout.rs".into());
     }
     out
@@ -1736,7 +1766,10 @@ pub fn app(_input: TokenStream) -> TokenStream {
     }
 
     let files = collect_app_files(&src_app);
-    let pages: Vec<&AppFile> = files.iter().filter(|f| f.kind == AppFileKind::Page).collect();
+    let pages: Vec<&AppFile> = files
+        .iter()
+        .filter(|f| f.kind == AppFileKind::Page)
+        .collect();
     if pages.is_empty() {
         return syn::Error::new(
             proc_macro2::Span::call_site(),
@@ -1768,10 +1801,8 @@ pub fn app(_input: TokenStream) -> TokenStream {
     for page in &pages {
         let data = route_data(&page.rel);
         let leaf = module_ident(&page.rel);
-        let render_name = syn::Ident::new(
-            &format!("{leaf}__render"),
-            proc_macro2::Span::call_site(),
-        );
+        let render_name =
+            syn::Ident::new(&format!("{leaf}__render"), proc_macro2::Span::call_site());
         let path_lit = syn::LitStr::new(&data.path, proc_macro2::Span::call_site());
 
         // Layouts are not inlined into the leaf — they're handed to the Router
@@ -1932,4 +1963,22 @@ pub fn route_path(input: TokenStream) -> TokenStream {
     quote::quote! { #lit }.into()
 }
 
+// --- `mview!` Maud-like native DomNode macro ---
+mod mview;
 
+/// `mview! { … }` — Maud-like syntax for native `DomNode`. Shortest syntax, maximum sugar.
+///
+/// ```ignore
+/// let node = mview! {
+///     div.task-row class:done={ task.done } {
+///         span.task-text { task.title }
+///         button @click={ toggle("done") } {
+///             @if task.done { "Mark open" } @else { "Done" }
+///         }
+///     }
+/// }
+/// ```
+#[proc_macro]
+pub fn mview(input: TokenStream) -> TokenStream {
+    mview::expand_mview(input)
+}

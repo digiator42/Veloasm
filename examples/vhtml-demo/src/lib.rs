@@ -62,8 +62,8 @@
 //! @let label = "hello";
 //! ```
 
-use veloasm::vhtml;
 use veloasm::velo_ast::{Expr, Node, SignalDecl, Value, View};
+use veloasm::vhtml;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -183,16 +183,13 @@ pub fn all_features() -> Node {
 
 /// Wrap `all_features` into a serializable `View` with signal declarations.
 pub fn all_features_view() -> View {
-    View::new(
-        "vhtml-demo",
-        all_features(),
-    )
-    .with_signal(SignalDecl::count("count", 0.0))
-    .with_signal(SignalDecl::scalar("flag", true))
-    .with_signal(SignalDecl::scalar("loading", false))
-    .with_signal(SignalDecl::scalar("title", "Demo"))
-    .with_signal(SignalDecl::list("rows", Vec::<Value>::new()))
-    .declare_used_signals()
+    View::new("vhtml-demo", all_features())
+        .with_signal(SignalDecl::count("count", 0.0))
+        .with_signal(SignalDecl::scalar("flag", true))
+        .with_signal(SignalDecl::scalar("loading", false))
+        .with_signal(SignalDecl::scalar("title", "Demo"))
+        .with_signal(SignalDecl::list("rows", Vec::<Value>::new()))
+        .declare_used_signals()
 }
 
 // ---------------------------------------------------------------------------
@@ -333,5 +330,4 @@ mod tests {
             @Show("count") { p { "declared" } }
         };
     }
-
-    }
+}

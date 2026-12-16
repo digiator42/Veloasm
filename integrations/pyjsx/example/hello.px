@@ -1,0 +1,15 @@
+# coding: jsx
+from velo_pyjsx import add, fmt, jsx, signal
+
+count = signal("count", 0)
+
+
+def App():
+    return (
+        <main class="hello">
+            <h1>Python to Veloasm</h1>
+            <button on:click={add(count)}>
+                {fmt("Clicked ", count, " times")}
+            </button>
+        </main>
+    )

@@ -21,4 +21,3 @@ pub fn MetricCard(
         </div>
     }
 }
-

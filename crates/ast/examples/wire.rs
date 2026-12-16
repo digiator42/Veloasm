@@ -18,10 +18,7 @@ fn threat_panel() -> View {
         Node::element("section")
             .static_attr("class", "panel")
             .attr(Attr::class_toggle("stale", Expr::signal("refreshing")))
-            .attr(Attr::bound(
-                "data-count",
-                Expr::item(0),
-            ))
+            .attr(Attr::bound("data-count", Expr::item(0)))
             .child(Node::element("h2").child(Node::text("Live threats")))
             .child(Node::show(
                 Expr::signal("refreshing"),
@@ -38,8 +35,12 @@ fn threat_panel() -> View {
                         .on(
                             "click",
                             EventAction::new(vec![
-                                EventOp::Toggle { target: "selected".into() },
-                                EventOp::Call { handler: "acknowledge".into() },
+                                EventOp::Toggle {
+                                    target: "selected".into(),
+                                },
+                                EventOp::Call {
+                                    handler: "acknowledge".into(),
+                                },
                             ]),
                         ),
                 ),

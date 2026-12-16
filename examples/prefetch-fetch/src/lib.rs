@@ -70,11 +70,8 @@ fn user_card(user: &User) -> DomNode {
 /// `<Suspense>` and swaps the list in once it resolves.
 #[route("/users")]
 pub fn users_page() -> DomNode {
-    let resource = create_resource(|| async move {
-        veloasm::fetch_json::<Vec<User>>(USERS_URL).await
-    });
-
-
+    let resource =
+        create_resource(|| async move { veloasm::fetch_json::<Vec<User>>(USERS_URL).await });
 
     view! {
         <div>
@@ -121,5 +118,3 @@ pub fn main() {
     };
     mount(app);
 }
-
-

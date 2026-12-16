@@ -162,5 +162,3 @@ pub fn main() {
     };
     mount(app);
 }
-
-

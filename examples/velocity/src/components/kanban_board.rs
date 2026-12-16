@@ -1,6 +1,6 @@
-use veloasm::prelude::*;
-use std::rc::Rc;
 use crate::components::*;
+use std::rc::Rc;
+use veloasm::prelude::*;
 
 /// The Kanban board view: renders columns side-by-side via a keyed `for` over a
 /// `SignalVec<Column>`. Each column receives the shared grouped memo
@@ -24,4 +24,3 @@ pub fn KanbanBoard(
         </div>
     }
 }
-

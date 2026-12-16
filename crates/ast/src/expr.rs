@@ -430,17 +430,26 @@ impl Expr {
     /// let e = Expr::signal_at("threats", ObjPath::parse("0.name").unwrap());
     /// ```
     pub fn signal_at(id: impl Into<SignalId>, path: ObjPath) -> Expr {
-        Expr::Signal { id: id.into(), path }
+        Expr::Signal {
+            id: id.into(),
+            path,
+        }
     }
 
     /// Interpolation with an empty separator (concatenation).
     pub fn concat(parts: Vec<Expr>) -> Expr {
-        Expr::Format { parts, sep: String::new() }
+        Expr::Format {
+            parts,
+            sep: String::new(),
+        }
     }
 
     /// Join parts with `sep`.
     pub fn join(parts: Vec<Expr>, sep: impl Into<String>) -> Expr {
-        Expr::Format { parts, sep: sep.into() }
+        Expr::Format {
+            parts,
+            sep: sep.into(),
+        }
     }
 
     /// `test ? then : otherwise`.
@@ -605,9 +614,11 @@ impl Expr {
             Expr::List(items) => items.iter().all(Expr::is_static),
             Expr::Map(entries) => entries.iter().all(|(_, e)| e.is_static()),
             Expr::Format { parts, .. } => parts.iter().all(Expr::is_static),
-            Expr::Cond { test, then, otherwise } => {
-                test.is_static() && then.is_static() && otherwise.is_static()
-            }
+            Expr::Cond {
+                test,
+                then,
+                otherwise,
+            } => test.is_static() && then.is_static() && otherwise.is_static(),
             Expr::Member { base, .. } => base.is_static(),
             Expr::Index { base, key } => base.is_static() && key.is_static(),
             Expr::Coalesce(parts) => parts.iter().all(Expr::is_static),
@@ -640,9 +651,11 @@ impl Expr {
             Expr::List(items) => items.iter().any(Expr::is_reactive),
             Expr::Map(entries) => entries.iter().any(|(_, e)| e.is_reactive()),
             Expr::Format { parts, .. } => parts.iter().any(Expr::is_reactive),
-            Expr::Cond { test, then, otherwise } => {
-                test.is_reactive() || then.is_reactive() || otherwise.is_reactive()
-            }
+            Expr::Cond {
+                test,
+                then,
+                otherwise,
+            } => test.is_reactive() || then.is_reactive() || otherwise.is_reactive(),
             Expr::Member { base, .. } => base.is_reactive(),
             Expr::Index { base, key } => base.is_reactive() || key.is_reactive(),
             Expr::Coalesce(parts) => parts.iter().any(Expr::is_reactive),
@@ -672,9 +685,11 @@ impl Expr {
             Expr::List(items) => items.iter().all(Expr::is_portable),
             Expr::Map(entries) => entries.iter().all(|(_, e)| e.is_portable()),
             Expr::Format { parts, .. } => parts.iter().all(Expr::is_portable),
-            Expr::Cond { test, then, otherwise } => {
-                test.is_portable() && then.is_portable() && otherwise.is_portable()
-            }
+            Expr::Cond {
+                test,
+                then,
+                otherwise,
+            } => test.is_portable() && then.is_portable() && otherwise.is_portable(),
             Expr::Member { base, .. } => base.is_portable(),
             Expr::Index { base, key } => base.is_portable() && key.is_portable(),
             Expr::Coalesce(parts) => parts.iter().all(Expr::is_portable),
@@ -708,7 +723,11 @@ impl Expr {
             Expr::List(items) => items.iter().for_each(|e| e.signal_reads(out)),
             Expr::Map(entries) => entries.iter().for_each(|(_, e)| e.signal_reads(out)),
             Expr::Format { parts, .. } => parts.iter().for_each(|e| e.signal_reads(out)),
-            Expr::Cond { test, then, otherwise } => {
+            Expr::Cond {
+                test,
+                then,
+                otherwise,
+            } => {
                 test.signal_reads(out);
                 then.signal_reads(out);
                 otherwise.signal_reads(out);
@@ -795,7 +814,11 @@ impl Expr {
                 }
                 Value::Str(out)
             }
-            Expr::Cond { test, then, otherwise } => {
+            Expr::Cond {
+                test,
+                then,
+                otherwise,
+            } => {
                 if test.eval(r).truthy() {
                     then.eval(r)
                 } else {

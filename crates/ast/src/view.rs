@@ -164,7 +164,11 @@ impl HandlerRef {
     }
 
     /// A server-backed handler writing its reply into `signal`.
-    pub fn remote(id: impl Into<HandlerId>, route: ServerRoute, signal: impl Into<SignalId>) -> Self {
+    pub fn remote(
+        id: impl Into<HandlerId>,
+        route: ServerRoute,
+        signal: impl Into<SignalId>,
+    ) -> Self {
         HandlerRef {
             id: id.into(),
             server: Some(route),
@@ -276,7 +280,10 @@ impl View {
     pub fn undeclared_handlers(&self) -> Vec<HandlerId> {
         let mut calls = Vec::new();
         self.root.handler_calls(&mut calls);
-        calls.into_iter().filter(|h| self.handler(h.as_str()).is_none()).collect()
+        calls
+            .into_iter()
+            .filter(|h| self.handler(h.as_str()).is_none())
+            .collect()
     }
 
     /// Declare every signal the tree reads, seeding undeclared ones with the

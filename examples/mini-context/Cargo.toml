@@ -1,0 +1,12 @@
+[package]
+name = "mini-context"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+veloasm = { path = "../../crates/velo" }
+wasm-bindgen = { workspace = true }
+console_error_panic_hook = "0.1"

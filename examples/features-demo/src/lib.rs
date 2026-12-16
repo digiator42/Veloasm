@@ -74,7 +74,13 @@ fn theme_page() -> DomNode {
     let theme = use_context::<Theme>().expect("Theme context must be provided");
     let dark = theme.dark;
     // Derive a reactive color string from the boolean signal.
-    let color = create_memo(move || if dark.get() { "orangered".to_string() } else { "teal".to_string() });
+    let color = create_memo(move || {
+        if dark.get() {
+            "orangered".to_string()
+        } else {
+            "teal".to_string()
+        }
+    });
 
     view! {
         <div class:dark={ dark } class="page">
@@ -164,7 +170,9 @@ pub fn main() {
 pub fn run_app() {
     // Provide a theme to the whole app via context.
     // Uses a signal so changes propagate reactively to all readers.
-    provide_context(Theme { dark: signal(false) });
+    provide_context(Theme {
+        dark: signal(false),
+    });
 
     let app_shell = view! {
         <div id="app-container">
@@ -183,4 +191,3 @@ pub fn run_app() {
     // `Drop` impl) removes the mounted tree from the DOM.
     std::mem::forget(mount(app_shell));
 }
-

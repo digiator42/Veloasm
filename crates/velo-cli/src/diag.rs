@@ -500,8 +500,7 @@ mod tests {
             "error[E0308]: mismatched types\n   --> src\\x.rs:27:24\n",
         ));
         let port = serve_on(0, state).expect("sidecar bind");
-        let mut stream =
-            TcpStream::connect(format!("127.0.0.1:{port}")).expect("sidecar connect");
+        let mut stream = TcpStream::connect(format!("127.0.0.1:{port}")).expect("sidecar connect");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
@@ -518,7 +517,10 @@ mod tests {
             "CORS header for the cross-port overlay fetch"
         );
         let payload = body.split("\r\n\r\n").nth(1).unwrap_or("");
-        assert!(payload.contains("\"message\":\"mismatched types\""), "{payload}");
+        assert!(
+            payload.contains("\"message\":\"mismatched types\""),
+            "{payload}"
+        );
         assert!(
             payload.contains("\"file\":\"src\\\\x.rs\",\"line\":27,\"col\":24"),
             "{payload}"

@@ -21,6 +21,12 @@ members = [
     "examples/ast-dashboard",
     "examples/tic-tac-toe",
     "examples/vhtml-demo",
+    "examples/deutsch-b1",
+    "examples/mview-test",
+    "examples/mview-dashboard",
+    "examples/mini-signals", "examples/mini-components", "examples/mini-routing",
+    "examples/mini-context", "examples/mini-suspense", "examples/mini-keyed",
+    "examples/mini-ast", "examples/mini-mview",
 ]
 resolver = "2"
 

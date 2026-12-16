@@ -414,7 +414,7 @@ impl Node {
                         e.signal_reads(out);
                     }
                 }
-children.iter().for_each(|c| c.signal_reads(out));
+                children.iter().for_each(|c| c.signal_reads(out));
             }
             // A native closure's reads are invisible to a static walk: it only
             // ever runs in a browser, so whatever signals it touches must
@@ -439,9 +439,7 @@ children.iter().for_each(|c| c.signal_reads(out));
                 el.children.iter().for_each(|c| c.write_targets(out));
             }
             Node::Component {
-                children,
-                attrs,
-                ..
+                children, attrs, ..
             } => {
                 // A two-way binding both reads and writes its signal, so it
                 // belongs in the declaration set as well as the write set.
@@ -454,7 +452,9 @@ children.iter().for_each(|c| c.signal_reads(out));
                 }
                 children.iter().for_each(|c| c.write_targets(out));
             }
-            Node::If { then, otherwise, .. } => {
+            Node::If {
+                then, otherwise, ..
+            } => {
                 then.write_targets(out);
                 otherwise.write_targets(out);
             }
@@ -485,10 +485,10 @@ children.iter().for_each(|c| c.signal_reads(out));
                 }
                 el.children.iter().for_each(|c| c.handler_calls(out));
             }
-            Node::Component { children, .. } => {
-                children.iter().for_each(|c| c.handler_calls(out))
-            }
-            Node::If { then, otherwise, .. } => {
+            Node::Component { children, .. } => children.iter().for_each(|c| c.handler_calls(out)),
+            Node::If {
+                then, otherwise, ..
+            } => {
                 then.handler_calls(out);
                 otherwise.handler_calls(out);
             }
@@ -596,7 +596,9 @@ impl Element {
 
     /// `true` when this element can be serialized.
     pub fn is_portable(&self) -> bool {
-        self.attrs.iter().all(|a| a.expr().is_none_or(|e| e.is_portable()))
+        self.attrs
+            .iter()
+            .all(|a| a.expr().is_none_or(|e| e.is_portable()))
             && self
                 .events
                 .iter()
@@ -634,7 +636,10 @@ macro_rules! node_from_display {
         )*
     };
 }
-node_from_display!(String, &str, &String, bool, char, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize);
+node_from_display!(
+    String, &str, &String, bool, char, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64,
+    u128, usize
+);
 
 /// `Option<T>` becomes a text node when present and nothing at all when absent —
 /// so `{ maybe_name }` disappears instead of printing `"None"`.

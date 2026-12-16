@@ -7,8 +7,8 @@
 use crate::attr::Attr;
 use crate::event::{EventAction, EventOp, EventValue, ServerRoute};
 use crate::expr::{ArithOp, Expr};
-use crate::path::ObjPath;
 use crate::node::Node;
+use crate::path::ObjPath;
 use crate::value::Value;
 use crate::view::{HandlerRef, SignalDecl, SignalKind, View};
 
@@ -19,15 +19,17 @@ fn kitchen_sink() -> View {
             .static_attr("id", "root")
             .attr(Attr::boolean("hidden", Expr::Bool(false)))
             .attr(Attr::class_toggle("active", Expr::signal("active")))
-            .attr(Attr::style_prop("color", Expr::signal_at("theme", ObjPath::key("fg"))))
+            .attr(Attr::style_prop(
+                "color",
+                Expr::signal_at("theme", ObjPath::key("fg")),
+            ))
             .attr(Attr::bind_value(Expr::signal("draft")))
             .attr(Attr::bind_checked(Expr::signal("agreed")))
             .attr(Attr::reference("editor"))
-            .attr(Attr::bound("title", Expr::cond(
-                Expr::signal("count"),
-                Expr::str("busy"),
-                Expr::Null,
-            )))
+            .attr(Attr::bound(
+                "title",
+                Expr::cond(Expr::signal("count"), Expr::str("busy"), Expr::Null),
+            ))
             .on(
                 "click",
                 EventAction::new(vec![
@@ -36,7 +38,9 @@ fn kitchen_sink() -> View {
                         op: ArithOp::Add,
                         by: EventValue::Expr(Expr::Num(1.0)),
                     },
-                    EventOp::Toggle { target: "active".into() },
+                    EventOp::Toggle {
+                        target: "active".into(),
+                    },
                     EventOp::Set {
                         target: "draft".into(),
                         value: EventValue::TargetProperty("value".into()),
@@ -47,7 +51,12 @@ fn kitchen_sink() -> View {
                     },
                 ]),
             )
-            .on("submit", EventAction::one(EventOp::Call { handler: "save".into() }))
+            .on(
+                "submit",
+                EventAction::one(EventOp::Call {
+                    handler: "save".into(),
+                }),
+            )
             .child(Node::text("count: "))
             .child(Node::text_expr(Expr::signal("count")))
             .child(Node::show(
@@ -65,7 +74,9 @@ fn kitchen_sink() -> View {
             .child(Node::Component {
                 name: "ThreatPanel".into(),
                 attrs: vec![Attr::bound("rows", Expr::signal("threats"))],
-                children: vec![Node::Slot { name: "footer".into() }],
+                children: vec![Node::Slot {
+                    name: "footer".into(),
+                }],
             })
     })
     .with_signal(SignalDecl::count("count", 0.0))
@@ -84,16 +95,31 @@ fn kitchen_sink() -> View {
     .with_payload("csrf", "tok-123")
     .with_payload(
         "user",
-        Value::map([("name", Value::Str("Ada".into())), ("admin", Value::Bool(true))]),
+        Value::map([
+            ("name", Value::Str("Ada".into())),
+            ("admin", Value::Bool(true)),
+        ]),
     )
 }
 
 #[test]
 fn kitchen_sink_view_is_portable() {
     let view = kitchen_sink();
-    assert!(view.is_portable(), "portability errors: {:?}", view.portability_errors());
-    assert!(view.undeclared_reads().is_empty(), "{:?}", view.undeclared_reads());
-    assert!(view.undeclared_handlers().is_empty(), "{:?}", view.undeclared_handlers());
+    assert!(
+        view.is_portable(),
+        "portability errors: {:?}",
+        view.portability_errors()
+    );
+    assert!(
+        view.undeclared_reads().is_empty(),
+        "{:?}",
+        view.undeclared_reads()
+    );
+    assert!(
+        view.undeclared_handlers().is_empty(),
+        "{:?}",
+        view.undeclared_handlers()
+    );
 }
 
 #[test]
@@ -163,7 +189,9 @@ fn signal_kinds_and_caps_survive_the_wire() {
 fn event_ops_survive_the_wire_including_nesting() {
     let view = kitchen_sink();
     let back = View::from_json(&view.to_json().unwrap()).unwrap();
-    let Node::Element(el) = &back.root else { panic!() };
+    let Node::Element(el) = &back.root else {
+        panic!()
+    };
     assert_eq!(el.events.len(), 2);
     let click = &el.events[0];
     assert_eq!(click.event, "click");
@@ -214,7 +242,10 @@ fn serializing_a_native_expression_fails_loudly_instead_of_losing_it() {
 
 #[test]
 fn raw_html_is_reported_as_non_portable() {
-    let view = View::new("server-only", Node::element("div").child(Node::raw("<hr/>")));
+    let view = View::new(
+        "server-only",
+        Node::element("div").child(Node::raw("<hr/>")),
+    );
     assert!(!view.is_portable());
     let errs = view.portability_errors();
     assert!(errs[0].contains("Node::Raw"), "{errs:?}");
@@ -370,7 +401,7 @@ fn composite_to_text_escapes_what_json_requires() {
     // break out of the JSON it is embedded in.
     let nasty = "he said \"hi\"\\ then\nleft";
     let text = Value::map([("q", Value::Str(nasty.into()))]).to_text();
-    let parsed: serde_json::Value = serde_json::from_str(&text)
-        .unwrap_or_else(|e| panic!("{text:?} is not JSON: {e}"));
+    let parsed: serde_json::Value =
+        serde_json::from_str(&text).unwrap_or_else(|e| panic!("{text:?} is not JSON: {e}"));
     assert_eq!(parsed["q"].as_str(), Some(nasty));
 }

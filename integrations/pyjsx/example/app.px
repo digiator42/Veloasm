@@ -1,0 +1,102 @@
+# coding: jsx
+from velo_pyjsx import (
+    For,
+    Show,
+    clear,
+    fmt,
+    jsx,
+    payload,
+    push,
+    remote,
+    set_payload,
+    set_value,
+    signal,
+)
+
+set_payload("library", {"name": "Field Notes", "owner": "Ada"})
+
+books = signal(
+    "books",
+    [
+        {
+            "id": 1,
+            "title": "Designing Data-Intensive Applications",
+            "author": "Martin Kleppmann",
+        },
+        {"id": 2, "title": "The Pragmatic Programmer", "author": "Andrew Hunt"},
+    ],
+)
+title = signal("title", "")
+author = signal("author", "")
+status = signal("status", "Local changes")
+
+save = remote(
+    "save",
+    "/api/books",
+    writes="books",
+    body={"books": books},
+)
+
+
+def Book(title, author, children):
+    return (
+        <li class="book">
+            <strong>{title}</strong>
+            <span>{author}</span>
+        </li>
+    )
+
+
+def App():
+    return (
+        <main class="library">
+            <header class="hero">
+                <p class="eyebrow">Reading list</p>
+                <h1>{payload("library")["name"]}</h1>
+                <p class="lede">{fmt("Curated by ", payload("library")["owner"])}</p>
+            </header>
+
+            <section class="composer">
+                <label>
+                    Title
+                    <input
+                        class:filled={title != ""}
+                        bind:value={title}
+                        placeholder="A book you want to read"
+                        ref="title-input"
+                    />
+                </label>
+                <label>
+                    Author
+                    <input bind:value={author} placeholder="Who wrote it?" />
+                </label>
+                <button
+                    disabled={title == ""}
+                    on:click={push(books, {"id": 0, "title": title, "author": author})}
+                >
+                    Add book
+                </button>
+            </section>
+
+            <Show
+                when={title != ""}
+                fallback={<p class="hint">Type a title to preview the next entry.</p>}
+            >
+                <p class="preview">{fmt("Next: ", title, " by ", author)}</p>
+            </Show>
+
+            <ul class="books">
+                <For each={books} key={lambda book: book.title}>
+                    {lambda book: <Book title={book.title} author={book.author} />}
+                </For>
+            </ul>
+
+            <footer class="actions">
+                <span class:saved={status == "Saved"}>{status}</span>
+                <button on:click={[save, set_value(status, "Saved")]}>Save list</button>
+                <button on:click={[clear(books), set_value(status, "Cleared")]}>
+                    Clear list
+                </button>
+            </footer>
+        </main>
+    )
