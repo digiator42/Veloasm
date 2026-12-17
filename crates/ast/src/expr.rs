@@ -99,6 +99,10 @@ pub enum CmpOp {
     Gt,
     /// `>=`
     Ge,
+    /// `in` — list membership, map key, or substring of a string.
+    In,
+    /// `not in`
+    NotIn,
 }
 
 impl CmpOp {
@@ -106,6 +110,16 @@ impl CmpOp {
     /// numeric, string comparison otherwise; mixed operands fall back to string
     /// comparison rather than erroring.
     pub fn apply(self, l: &Value, r: &Value) -> Value {
+        if matches!(self, CmpOp::In | CmpOp::NotIn) {
+            let found = match r {
+                Value::List(items) => items.iter().any(|item| item == l),
+                Value::Map(map) => map.contains_key(&l.to_text()),
+                Value::Str(text) => text.contains(&l.to_text()),
+                _ => false,
+            };
+            return Value::Bool(if self == CmpOp::In { found } else { !found });
+        }
+
         let both_numeric = matches!(l, Value::Num(_) | Value::Bool(_))
             && matches!(r, Value::Num(_) | Value::Bool(_));
         let out = if both_numeric {
@@ -117,6 +131,7 @@ impl CmpOp {
                 CmpOp::Le => a <= b,
                 CmpOp::Gt => a > b,
                 CmpOp::Ge => a >= b,
+                CmpOp::In | CmpOp::NotIn => false,
             }
         } else {
             let (a, b) = (l.to_text(), r.to_text());
@@ -127,6 +142,7 @@ impl CmpOp {
                 CmpOp::Le => a <= b,
                 CmpOp::Gt => a > b,
                 CmpOp::Ge => a >= b,
+                CmpOp::In | CmpOp::NotIn => false,
             }
         };
         Value::Bool(out)

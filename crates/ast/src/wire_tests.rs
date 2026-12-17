@@ -6,7 +6,7 @@
 
 use crate::attr::Attr;
 use crate::event::{EventAction, EventOp, EventValue, ServerRoute};
-use crate::expr::{ArithOp, Expr};
+use crate::expr::{ArithOp, CmpOp, Expr};
 use crate::node::Node;
 use crate::path::ObjPath;
 use crate::value::Value;
@@ -404,6 +404,28 @@ fn composite_to_text_escapes_what_json_requires() {
     let parsed: serde_json::Value =
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("{text:?} is not JSON: {e}"));
     assert_eq!(parsed["q"].as_str(), Some(nasty));
+}
+
+#[test]
+fn membership_comparisons_apply_to_json_shaped_values() {
+    let items = Value::List(vec![Value::Num(1.0), Value::Num(2.0)]);
+    let needle = Value::Num(2.0);
+    assert_eq!(CmpOp::In.apply(&needle, &items), Value::Bool(true));
+    assert_eq!(CmpOp::NotIn.apply(&needle, &items), Value::Bool(false));
+
+    let map = Value::map([("a", Value::Num(1.0))]);
+    assert_eq!(
+        CmpOp::In.apply(&Value::Str("a".into()), &map),
+        Value::Bool(true)
+    );
+    let text = Value::Str("hello world".into());
+    assert_eq!(
+        CmpOp::In.apply(&Value::Str("world".into()), &text),
+        Value::Bool(true)
+    );
+
+    assert_eq!(serde_json::to_string(&CmpOp::In).unwrap(), "\"in\"");
+    assert_eq!(serde_json::to_string(&CmpOp::NotIn).unwrap(), "\"not_in\"");
 }
 
 #[test]
