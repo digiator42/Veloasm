@@ -15,34 +15,42 @@ veloasm build    # dist/
 
 Add `veloasm = "0.1"` to `Cargo.toml`.
 
-## Taste
+## Syntax
 
 ```rust
 use veloasm::prelude::*;
 
-let count = signal!(0);
-view! {
-    <div>
-        <h2>{ count }</h2>
-        <button on:click={ () => count.update(|c| *c += 1) }>"Increment"</button>
+let count = signal!(0);                             // Copy handle: get / set / update
+let doubled = create_memo(move || count.get() * 2);
+
+mount(view! {
+    <div class="counter" class:hot={ count.get() > 0 }>
+        <h2>{ count }</h2>                          // reactive text node
+        <p>"doubled = " { doubled }</p>
+        <button on:click={ move |_| count.set(count.get() + 1) }>
+            "+1"
+        </button>
+        <Show when={ count.get() > 0 } fallback={ view! { <em>"zero"</em> } }>
+            <span>"positive"</span>
+        </Show>
     </div>
-}
+});
 ```
 
-## Start here: a full app in PyJSX
+## Features
 
-`examples/pyjsx-tasks` is written entirely in Python/JSX and delivered as a real veloasm WASM bundle:
+| Area | API |
+|---|---|
+| Reactivity | `signal!`, `create_memo`, `effect!`, `batch` |
+| Views | `view!`, `#[component]`, `<Show>`, keyed `for`, `class:` / `style:`, `bind:value`, `on:` |
+| State | `provide_context` / `use_context`, `SignalVec` |
+| Routing | `#[route]`, `<Link>`, `<Router>`, `app!` file routes |
+| Async | `create_resource`, `<Suspense>`, `fetch_json` |
+| Maud-like | `vhtml!` → shared `velo_ast::View` (SSR + live mount); `mview!` → native DOM |
 
-```sh
-python -m pip install -e integrations/pyjsx
-python examples/pyjsx-tasks/run.py    # builds dist/ and serves on http://127.0.0.1:8088
-```
+## Minimal examples
 
-`app.px` → `velo_ast::View` JSON → `veloasm::ast::mount` in WASM. No Python runtime ships to the browser.
-
-## Minimal examples (one feature each)
-
-`cd examples/<name> && trunk serve`:
+One feature per crate; `cd examples/<name> && trunk serve`:
 
 | Example | Feature |
 |---|---|
@@ -52,7 +60,7 @@ python examples/pyjsx-tasks/run.py    # builds dist/ and serves on http://127.0.
 | `mini-context` | provide / consume context |
 | `mini-suspense` | `create_resource` + `<Suspense>` |
 | `mini-keyed` | `SignalVec` + keyed `for` |
-| `mini-ast` | `vhtml!` (Maud-like) → shared AST, SSR + live mount |
+| `mini-ast` | `vhtml!` → shared AST, SSR + live mount |
 | `mini-mview` | `mview!` (Maud-like native DOM) |
 
 Larger demos: `counter-spa`, `todo-app`, `velocity`, `blog`, `tic-tac-toe`, `ast-dashboard`.
@@ -63,9 +71,8 @@ Larger demos: `counter-spa`, `todo-app`, `velocity`, `blog`, `tic-tac-toe`, `ast
 - `crates/macro` — `view!`, `#[component]`, `vhtml!`, `mview!`, route macros.
 - `crates/ast` — serializable `velo_ast::View`: build once, render as HTML or mount live.
 - `crates/velo-cli` — `veloasm new` / `dev` / `build` (wraps Trunk).
-- `integrations/pyjsx` — build-time Python/PyJSX → `velo_ast::View` JSON bridge.
 
-Maud works two ways: `vhtml!` lowers Maud's syntax to the shared AST; `parse_html` recovers a tree from real Maud output. See [shared AST docs](docs/src/shared-ast/overview.md) and [PyJSX docs](docs/src/shared-ast/python-pyjsx.md).
+Maud works two ways: `vhtml!` lowers Maud's syntax to the shared AST; `parse_html` recovers a tree from real Maud output. See [shared AST docs](docs/src/shared-ast/overview.md).
 
 ## Status
 

@@ -237,12 +237,6 @@ view built with the builders is portable, and therefore shippable. The AST
 refuses to blur that line: serializing a `Native` expression is an **error**,
 not a silent placeholder.
 
-## Python authors
-
-The wire format is language-neutral. `integrations/pyjsx` compiles Python +
-PyJSX into the same `View` JSON, with build-time components and Python-shaped
-event helpers. See [Authoring Views with Python & PyJSX](python-pyjsx.md).
-
 ## See it run
 
 ```sh

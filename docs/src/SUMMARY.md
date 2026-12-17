@@ -29,7 +29,6 @@
 
 # The Shared AST (Server-Authored Views)
 - [Shared AST Overview](shared-ast/overview.md)
-- [Authoring Views with Python & PyJSX](shared-ast/python-pyjsx.md)
 
 # Components & Composition
 - [Defining Components with `#[component]`](components/defining-components.md)
