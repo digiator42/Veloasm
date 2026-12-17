@@ -7,6 +7,8 @@
 //! code, and that code lives in a named handler table — either on the client or,
 //! for a feature authored on a backend, on the server behind a route.
 
+use std::collections::BTreeMap;
+
 use crate::expr::SignalId;
 use crate::expr::{ArithOp, Expr};
 
@@ -206,6 +208,38 @@ pub enum EventOp {
         /// Signal to reset.
         target: SignalId,
     },
+    /// Insert a value into a list signal at an index. Out-of-range indices are
+    /// clamped to the list bounds, so a bad payload cannot panic the renderer.
+    Insert {
+        /// List signal to insert into.
+        target: SignalId,
+        /// Zero-based insertion index.
+        index: i64,
+        /// Value to insert.
+        value: EventValue,
+    },
+    /// Remove the first list entry equal to `value`.
+    Remove {
+        /// List signal to remove from.
+        target: SignalId,
+        /// Value to remove.
+        value: EventValue,
+    },
+    /// Append several values to a list signal in order. Blank entries are
+    /// dropped, matching [`EventOp::Push`].
+    Extend {
+        /// List signal to extend.
+        target: SignalId,
+        /// Values to append.
+        values: Vec<EventValue>,
+    },
+    /// Merge entries into a map signal, keeping existing keys not mentioned.
+    Patch {
+        /// Map signal to patch.
+        target: SignalId,
+        /// Key/value entries to write.
+        values: BTreeMap<String, EventValue>,
+    },
     /// Invoke a handler — client-local or server-backed, depending on how the
     /// view declared it.
     Call {
@@ -282,7 +316,11 @@ impl EventOp {
             | EventOp::Update { target, .. }
             | EventOp::Toggle { target }
             | EventOp::Push { target, .. }
-            | EventOp::Clear { target } => {
+            | EventOp::Clear { target }
+            | EventOp::Insert { target, .. }
+            | EventOp::Remove { target, .. }
+            | EventOp::Extend { target, .. }
+            | EventOp::Patch { target, .. } => {
                 if !out.iter().any(|s| s == target) {
                     out.push(target.clone());
                 }

@@ -67,6 +67,7 @@ EventAction::one(EventOp::add("count", 1.0))     // count += 1
 EventAction::one(EventOp::toggle("flag"))        // flag = !flag
 EventAction::one(EventOp::set("name", value))    // name = value
 EventAction::one(EventOp::push("items", value))  // items.push(value)
+// Insert/Remove/Extend/Patch mutate list and map signals
 EventAction::one(EventOp::call("handler"))       // invoke registered handler
 EventAction::one(EventOp::Navigate { to })       // client navigation
 ```

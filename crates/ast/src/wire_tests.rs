@@ -405,3 +405,41 @@ fn composite_to_text_escapes_what_json_requires() {
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("{text:?} is not JSON: {e}"));
     assert_eq!(parsed["q"].as_str(), Some(nasty));
 }
+
+#[test]
+fn collection_ops_round_trip_on_the_wire() {
+    use std::collections::BTreeMap;
+
+    let value = EventValue::Expr(Expr::Str("x".into()));
+    let mut values = BTreeMap::new();
+    values.insert("lang".to_string(), EventValue::Expr(Expr::Str("en".into())));
+    let ops = vec![
+        EventOp::Insert {
+            target: "tasks".into(),
+            index: 1,
+            value: value.clone(),
+        },
+        EventOp::Remove {
+            target: "tasks".into(),
+            value: value.clone(),
+        },
+        EventOp::Extend {
+            target: "tasks".into(),
+            values: vec![value],
+        },
+        EventOp::Patch {
+            target: "settings".into(),
+            values,
+        },
+    ];
+
+    let json = serde_json::to_value(&ops).unwrap();
+    let back: Vec<EventOp> = serde_json::from_value(json).unwrap();
+    assert_eq!(back, ops);
+
+    let mut writes = Vec::new();
+    for op in &back {
+        op.write_targets(&mut writes);
+    }
+    assert_eq!(writes, vec!["tasks".to_string(), "settings".to_string()]);
+}

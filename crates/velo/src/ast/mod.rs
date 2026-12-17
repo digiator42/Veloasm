@@ -1054,6 +1054,59 @@ fn dispatch(ops: &[EventOp], ctx: &EventCtx, view: &View, rt: &Runtime, shim: &R
             EventOp::Clear { target } => {
                 ctx.store.clear(target);
             }
+            EventOp::Insert {
+                target,
+                index,
+                value,
+            } => {
+                let v = eval_event_value(value, ctx, shim, &response);
+                let mut items = match ctx.store.read(target) {
+                    Value::List(items) => items,
+                    _ => Vec::new(),
+                };
+                let at = if *index < 0 {
+                    0
+                } else {
+                    (*index as usize).min(items.len())
+                };
+                items.insert(at, v);
+                ctx.store.write(target, Value::List(items));
+            }
+            EventOp::Remove { target, value } => {
+                let v = eval_event_value(value, ctx, shim, &response);
+                let mut items = match ctx.store.read(target) {
+                    Value::List(items) => items,
+                    _ => Vec::new(),
+                };
+                if let Some(at) = items.iter().position(|item| item == &v) {
+                    items.remove(at);
+                    ctx.store.write(target, Value::List(items));
+                }
+            }
+            EventOp::Extend { target, values } => {
+                let mut items = match ctx.store.read(target) {
+                    Value::List(items) => items,
+                    _ => Vec::new(),
+                };
+                for value in values {
+                    let v = eval_event_value(value, ctx, shim, &response);
+                    if matches!(v, Value::Null) || matches!(&v, Value::Str(s) if s.is_empty()) {
+                        continue;
+                    }
+                    items.push(v);
+                }
+                ctx.store.write(target, Value::List(items));
+            }
+            EventOp::Patch { target, values } => {
+                let mut map = match ctx.store.read(target) {
+                    Value::Map(map) => map,
+                    _ => BTreeMap::new(),
+                };
+                for (key, value) in values {
+                    map.insert(key.clone(), eval_event_value(value, ctx, shim, &response));
+                }
+                ctx.store.write(target, Value::Map(map));
+            }
             EventOp::Navigate { to } => {
                 let dest = to.eval(shim).to_text();
                 if !dest.is_empty() {

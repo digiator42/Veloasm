@@ -520,6 +520,25 @@ fn collect_op_reads(op: &crate::event::EventOp, out: &mut Vec<SignalId>) {
                 e.signal_reads(out)
             }
         }
+        EventOp::Insert { value, .. } | EventOp::Remove { value, .. } => {
+            if let EventValue::Expr(e) = value {
+                e.signal_reads(out)
+            }
+        }
+        EventOp::Extend { values, .. } => {
+            for value in values {
+                if let EventValue::Expr(e) = value {
+                    e.signal_reads(out)
+                }
+            }
+        }
+        EventOp::Patch { values, .. } => {
+            for value in values.values() {
+                if let EventValue::Expr(e) = value {
+                    e.signal_reads(out)
+                }
+            }
+        }
         EventOp::Navigate { to } => to.signal_reads(out),
         EventOp::Debounce { ops, .. } => ops.iter().for_each(|o| collect_op_reads(o, out)),
         EventOp::Toggle { .. }
@@ -663,6 +682,18 @@ fn event_op_portable(op: &crate::event::EventOp) -> bool {
             EventValue::Expr(e) => e.is_portable(),
             _ => true,
         },
+        EventOp::Insert { value, .. } | EventOp::Remove { value, .. } => match value {
+            EventValue::Expr(e) => e.is_portable(),
+            _ => true,
+        },
+        EventOp::Extend { values, .. } => values.iter().all(|value| match value {
+            EventValue::Expr(e) => e.is_portable(),
+            _ => true,
+        }),
+        EventOp::Patch { values, .. } => values.values().all(|value| match value {
+            EventValue::Expr(e) => e.is_portable(),
+            _ => true,
+        }),
         EventOp::Navigate { to } => to.is_portable(),
         EventOp::Debounce { ops, .. } => ops.iter().all(event_op_portable),
         EventOp::Toggle { .. }
